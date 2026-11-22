@@ -49,10 +49,6 @@ tests. `src/server.js` er entrypoint: den forbinder til MongoDB og starter
 serveren. Services kender ikke Express, og repositories og clients er isolerede,
 så de kan erstattes af fakes i tests.
 
-Mapperne `controllers/`, `services/`, `repositories/` og `clients/` er tomme
-endnu. `src/models/` og `src/errors/` findes ikke endnu, men oprettes, når den
-første Mongoose-model eller typede fejl bliver lavet.
-
 **Fejlhåndtering.** Services kaster typede fejl (`ValidationError`,
 `UnauthorizedError`, `ForbiddenError`, `NotFoundError`, `ConflictError`) fra
 `src/errors/`. Hver fejlklasse har en `status`-property (400 / 401 / 403 / 404 /
