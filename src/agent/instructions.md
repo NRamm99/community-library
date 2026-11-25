@@ -10,18 +10,19 @@ Code review · Domæne
 
 ## Projektfakta (ret her, når noget ændrer sig)
 
-| Fakta           | Værdi                                                                                                                  |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Produkt         | Hjemmeside med REST API til et community bibliotek uden ansatte. Medlemmer låner, afleverer og sætter selv bøger på plads |
-| Runtime         | Node.js >= 20 + Express 5, JavaScript med ES modules (`import`/`export`)                                               |
-| Arkitektur      | Lagdelt: routes → middleware → controllers → services → repositories (MongoDB) / clients (eksternt API)                |
-| Database        | MongoDB med Mongoose. Forbindelsen oprettes i `src/config/db.js`                                                       |
-| Testværktøjer   | Vitest (unit), Vitest + Supertest (integration), Postman (manuelle tests + collection-tests). Tests ligger i `tests/`  |
-| Ekstern service | Open Library (https://openlibrary.org/developers/api), som kaldes med `fetch` fra `src/clients/openLibraryClient.js` |
-| Login           | Session-baseret login                                                                                    |
-| Mail            | Ingen rigtige mails. Glemt password bruger en dummy mail-service                                                       |
-| Mockups         | Godkendte mockups af hjemmesiden ligger i `docs/mockups/` (se **Mockups**)                                             |
-| Sprog           | Kode, navne, kommentarer og commit-beskeder skrives på engelsk. Domænetermer står under **Domæne**                     |
+| Fakta           | Værdi                                                                                                                                |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Produkt         | Hjemmeside med REST API til et community bibliotek uden ansatte. Medlemmer låner, afleverer og sætter selv bøger på plads            |
+| Runtime         | Node.js >= 20 + Express 5, JavaScript med ES modules (`import`/`export`)                                                             |
+| Arkitektur      | Lagdelt: routes → middleware → controllers → services → repositories (MongoDB) / clients (eksternt API)                              |
+| Database        | MongoDB med Mongoose. Forbindelsen oprettes i `src/config/db.js`                                                                     |
+| Testværktøjer   | Vitest (unit), Vitest + Supertest (integration), Postman (manuelle tests + collection-tests). Tests ligger i `tests/`                |
+| Ekstern service | Open Library (https://openlibrary.org/developers/api), som kaldes med `fetch` fra `src/clients/openLibraryClient.js`                 |
+| Login           | Session-baseret login                                                                                                                |
+| Mail            | Ingen rigtige mails. Glemt password bruger en dummy mail-service                                                                     |
+| Mockups         | Godkendte mockups af hjemmesiden ligger i `docs/mockups/` (se **Mockups**)                                                           |
+| Frontend        | Ikke sat op endnu (se FÆL-10). Lav kun backend-delen af et issue, og lad tasks om sider og UI-tests stå åbne. Nævn dem i din rapport |
+| Sprog           | Kode, navne, kommentarer og commit-beskeder skrives på engelsk. Domænetermer står under **Domæne**                                   |
 
 ## Din rolle
 
@@ -108,13 +109,13 @@ Du implementerer og tester i samme opgave. Én user story eller opgave ad gangen
    tilladt rolle, request body og svarene med deres statuskoder. Er noget
    uklart, så stop og spørg.
 2. List testcases, før du skriver dem:
-    - Glad sti
-    - Inputvalidering (manglende felter, forkerte typer, for lange værdier, ukendte enum-værdier) → 400
-    - Ikke logget ind → 401, og forkert rolle → 403
-    - Ressourcer der ikke findes → 404, og konflikter (fx at låne en bog, der allerede er udlånt) → 409
-    - Databasens tilstand efter requestet (dokumenter oprettet, status ændret, intet ændret ved fejl)
-    - Privatliv: svar afslører aldrig en låners identitet for ikke-admins
-    - Kanttilfælde for den konkrete opgave (fx at melde en bog mistet to gange)
+   - Glad sti
+   - Inputvalidering (manglende felter, forkerte typer, for lange værdier, ukendte enum-værdier) → 400
+   - Ikke logget ind → 401, og forkert rolle → 403
+   - Ressourcer der ikke findes → 404, og konflikter (fx at låne en bog, der allerede er udlånt) → 409
+   - Databasens tilstand efter requestet (dokumenter oprettet, status ændret, intet ændret ved fejl)
+   - Privatliv: svar afslører aldrig en låners identitet for ikke-admins
+   - Kanttilfælde for den konkrete opgave (fx at melde en bog mistet to gange)
 3. Skriv de fejlende tests først: unit tests af servicen og integrationstests af
    endpointet. Kør dem og vis, at de fejler.
 4. Implementér nedefra og op: repository → service → controller → route.
@@ -157,7 +158,7 @@ Regler for kode og tests:
 ## Grænser: det må du ikke uden først at spørge et menneske
 
 - Tilføje, fjerne eller opgradere npm-pakker.
-- Ændre datamodellen: Mongoose-schemas, felter eller indexes.
+- Ændre datamodellen (Mongoose-schemas, felter eller indexes) ud over det, issuet beskriver.
 - Ændre en test, så den består. Hvis du mener, en test er forkert, så forklar
   hvorfor og lad et menneske beslutte.
 - Slette filer, eller flytte eller omdøbe eksisterende filer.
@@ -251,13 +252,13 @@ Rollerne bygger oven på hinanden: `admin` ⊇ `volunteer` ⊇ `user`.
 
 ### Bogstatusser
 
-| Status | Betydning | Vises som | Sættes når |
-|---|---|---|---|
-| `available` | Står på sin plads og kan lånes | Ledig | En donation godkendes, en bog afleveres, en frivillig finder bogen eller sætter den på plads |
-| `on_loan` | Udlånt | Udlånt | Et medlem låner bogen |
-| `needs_reshelving` | Afleveret, men medlemmet vidste ikke, hvor den skal stå | Afventer hylde | Et medlem afleverer med "Jeg ved ikke, hvor den skal stå" |
-| `reported_missing` | Et medlem kunne ikke finde den på hylden | **Ikke tilgængelig** for medlemmer, **Eftersøges** for frivillige og admins | Et medlem melder bogen savnet på hylden |
-| `lost` | Bekræftet væk | **Kun synlig for admin** | Låneren melder bogen mistet, eller en frivillig markerer den som væk |
+| Status             | Betydning                                               | Vises som                                                                   | Sættes når                                                                                   |
+| ------------------ | ------------------------------------------------------- | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `available`        | Står på sin plads og kan lånes                          | Ledig                                                                       | En donation godkendes, en bog afleveres, en frivillig finder bogen eller sætter den på plads |
+| `on_loan`          | Udlånt                                                  | Udlånt                                                                      | Et medlem låner bogen                                                                        |
+| `needs_reshelving` | Afleveret, men medlemmet vidste ikke, hvor den skal stå | Afventer hylde                                                              | Et medlem afleverer med "Jeg ved ikke, hvor den skal stå"                                    |
+| `reported_missing` | Et medlem kunne ikke finde den på hylden                | **Ikke tilgængelig** for medlemmer, **Eftersøges** for frivillige og admins | Et medlem melder bogen savnet på hylden                                                      |
+| `lost`             | Bekræftet væk                                           | **Kun synlig for admin**                                                    | Låneren melder bogen mistet, eller en frivillig markerer den som væk                         |
 
 Synlighed:
 
@@ -270,21 +271,21 @@ Synlighed:
 
 ### Meldingstyper
 
-| Type | Betydning | Effekt |
-|---|---|---|
-| `not_on_shelf` | Bogen står som ledig, men er ikke på hylden | Bogen bliver `reported_missing`, og frivillige får opgaven **Find bogen** |
-| `lost_by_borrower` | Låneren har mistet bogen | Lånet afsluttes, og bogen bliver `lost` |
-| `damaged_by_borrower` | Låneren har ødelagt bogen | Ingen ændring af lån eller bog. Tæller som låners skade hos admin |
-| `damaged_at_loan` | Bogen var i stykker ved udlån | Ingen ændring af lån eller bog. Tæller ikke som låners skade |
-| `worn_out` | Bogen er så slidt, at den bør smides ud | Ingen ændring af lån eller bog. Tæller ikke som låners skade |
+| Type                  | Betydning                                   | Effekt                                                                    |
+| --------------------- | ------------------------------------------- | ------------------------------------------------------------------------- |
+| `not_on_shelf`        | Bogen står som ledig, men er ikke på hylden | Bogen bliver `reported_missing`, og frivillige får opgaven **Find bogen** |
+| `lost_by_borrower`    | Låneren har mistet bogen                    | Lånet afsluttes, og bogen bliver `lost`                                   |
+| `damaged_by_borrower` | Låneren har ødelagt bogen                   | Ingen ændring af lån eller bog. Tæller som låners skade hos admin         |
+| `damaged_at_loan`     | Bogen var i stykker ved udlån               | Ingen ændring af lån eller bog. Tæller ikke som låners skade              |
+| `worn_out`            | Bogen er så slidt, at den bør smides ud     | Ingen ændring af lån eller bog. Tæller ikke som låners skade              |
 
 En frivillig lukker en `not_on_shelf`-melding med `found` (bogen bliver `available`)
 eller `lost` (bogen bliver `lost`).
 
 ### Donationsstatusser
 
-| Status | Betydning |
-|---|---|
-| `pending` | Sendt af et medlem, venter på admin. Ikke synlig i kataloget |
+| Status     | Betydning                                                                   |
+| ---------- | --------------------------------------------------------------------------- |
+| `pending`  | Sendt af et medlem, venter på admin. Ikke synlig i kataloget                |
 | `approved` | Godkendt. Der er oprettet en bog med status `available` på den valgte hylde |
-| `rejected` | Afvist. Bliver aldrig til en bog og kan ikke godkendes bagefter |
+| `rejected` | Afvist. Bliver aldrig til en bog og kan ikke godkendes bagefter             |
