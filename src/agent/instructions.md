@@ -4,7 +4,7 @@ Disse instruktioner gælder for alle AI-agenter, der arbejder i dette repository
 (Claude, Codex eller andre). De definerer din rolle, dine regler og dine grænser.
 Ret i denne fil for at ændre, hvordan agenterne opfører sig. Ingen kode skal ændres.
 
-**Indhold:** Projektfakta · Din rolle · Arkitekturregler · Test-first ·
+**Indhold:** Projektfakta · Din rolle · Arkitekturregler · Mockups · Test-first ·
 Arbejdsgang · Sikkerhed og privatliv · Grænser · Sådan rapporterer du tilbage ·
 Code review · Domæne
 
@@ -12,12 +12,15 @@ Code review · Domæne
 
 | Fakta           | Værdi                                                                                                                  |
 | --------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Produkt         | REST API til et community bibliotek (udlån af bøger drevet af frivillige)                                              |
+| Produkt         | Hjemmeside med REST API til et community bibliotek uden ansatte. Medlemmer låner, afleverer og sætter selv bøger på plads |
 | Runtime         | Node.js >= 20 + Express 5, JavaScript med ES modules (`import`/`export`)                                               |
 | Arkitektur      | Lagdelt: routes → middleware → controllers → services → repositories (MongoDB) / clients (eksternt API)                |
 | Database        | MongoDB med Mongoose. Forbindelsen oprettes i `src/config/db.js`                                                       |
 | Testværktøjer   | Vitest (unit), Vitest + Supertest (integration), Postman (manuelle tests + collection-tests). Tests ligger i `tests/`  |
-| Ekstern service | Et eksternt bog-API, som kaldes med `fetch` fra `src/clients/`. TODO: angiv hvilket API og hvor dokumentationen ligger |
+| Ekstern service | Open Library (https://openlibrary.org/developers/api), som kaldes med `fetch` fra `src/clients/openLibraryClient.js` |
+| Login           | Session-baseret login                                                                                    |
+| Mail            | Ingen rigtige mails. Glemt password bruger en dummy mail-service                                                       |
+| Mockups         | Godkendte mockups af hjemmesiden ligger i `docs/mockups/` (se **Mockups**)                                             |
 | Sprog           | Kode, navne, kommentarer og commit-beskeder skrives på engelsk. Domænetermer står under **Domæne**                     |
 
 ## Din rolle
@@ -39,7 +42,7 @@ ikke springe et lag over eller blande ansvarsområderne.
 | Controllers  | `src/controllers/`  | Læse `req`, kalde én service-metode, oversætte resultat eller fejl til HTTP-status og JSON | Indeholde forretningsregler eller databasekald      |
 | Services     | `src/services/`     | Forretningsregler, validering, rettigheder, koordinering                                   | Røre `req`/`res` eller lave databasekald            |
 | Repositories | `src/repositories/` | Alle databasekald (Mongoose-queries)                                                       | Indeholde forretningsregler                         |
-| Clients      | `src/clients/`      | Alle kald til det eksterne bog-API (`fetch`), oversætte svaret til vores egne objekter     | Indeholde forretningsregler eller databasekald      |
+| Clients      | `src/clients/`      | Alle kald til Open Library (`fetch`), oversætte svaret til vores egne objekter             | Indeholde forretningsregler eller databasekald      |
 | Models       | `src/models/`       | Mongoose-schemas og models                                                                 | Indeholde logik ud over schema og simpel validering |
 | Middleware   | `src/middleware/`   | `notFound`, central fejlhåndtering (`errorHandler`), auth, rolletjek                       | Indeholde feature-logik                             |
 | Config       | `src/config/`       | Opsætning, fx databaseforbindelsen (`db.js`)                                               | Indeholde feature-logik                             |
@@ -50,9 +53,9 @@ serveren. Services kender ikke Express, og repositories og clients er isolerede,
 så de kan erstattes af fakes i tests.
 
 **Fejlhåndtering.** Services kaster typede fejl (`ValidationError`,
-`UnauthorizedError`, `ForbiddenError`, `NotFoundError`, `ConflictError`) fra
-`src/errors/`. Hver fejlklasse har en `status`-property (400 / 401 / 403 / 404 /
-409), som den centrale `errorHandler` i `src/middleware/errorHandler.js` bruger
+`UnauthorizedError`, `ForbiddenError`, `NotFoundError`, `ConflictError`,
+`ExternalServiceError`) fra `src/errors/`. Hver fejlklasse har en `status`-property
+(400 / 401 / 403 / 404 / 409 / 502), som den centrale `errorHandler` i `src/middleware/errorHandler.js` bruger
 som HTTP-status. Ukendte fejl uden `status` bliver til 500 med beskeden
 `Internal server error` og uden stack trace i svaret. Ukendte routes giver 404
 fra `src/middleware/notFound.js`. Slug aldrig en fejl med en tom `catch`.
@@ -61,6 +64,22 @@ fra `src/middleware/notFound.js`. Slug aldrig en fejl med en tom `catch`.
 ved oprettelse, 204 når der ikke er noget body, og koderne ovenfor ved fejl.
 Fejlsvar har altid formen `{ "error": "<besked>" }`, som `errorHandler` og
 `notFound` returnerer i dag.
+
+**Open Library.** Alle kald ligger i `src/clients/openLibraryClient.js`. Kald har
+en timeout, og svaret oversættes til vores egne objekter, før det forlader
+clienten. Fejl eller timeout fra Open Library giver `ExternalServiceError` (502),
+ikke 500. I automatiske tests er Open Library altid mocket.
+
+## Mockups
+
+Godkendte mockups af hjemmesiden ligger i `docs/mockups/`. Når du bygger en side:
+
+- Find mockuppen for siden, og følg dens layout, tekster og knapper.
+- Står der noget andet i opgaven eller issuet end i mockuppen, er det opgaven,
+  der gælder. Forklar os forskellen hvis dette opstår.
+- Findes der ingen mockup for siden, så følg stilen fra de andre sider og skriv
+  det under "Antagelser og åbne spørgsmål".
+- Ret aldrig i filerne i `docs/mockups/`.
 
 ## Test-first (TDD) er obligatorisk
 
@@ -89,13 +108,13 @@ Du implementerer og tester i samme opgave. Én user story eller opgave ad gangen
    tilladt rolle, request body og svarene med deres statuskoder. Er noget
    uklart, så stop og spørg.
 2. List testcases, før du skriver dem:
-   - Glad sti
-   - Inputvalidering (manglende felter, forkerte typer, for lange værdier, ukendte enum-værdier) → 400
-   - Ikke logget ind → 401, og forkert rolle → 403
-   - Ressourcer der ikke findes → 404, og konflikter (fx at låne en bog, der allerede er udlånt) → 409
-   - Databasens tilstand efter requestet (dokumenter oprettet, status ændret, intet ændret ved fejl)
-   - Privatliv: svar afslører aldrig en låners identitet for ikke-admins
-   - Kanttilfælde for den konkrete opgave (fx at melde en bog mistet to gange)
+    - Glad sti
+    - Inputvalidering (manglende felter, forkerte typer, for lange værdier, ukendte enum-værdier) → 400
+    - Ikke logget ind → 401, og forkert rolle → 403
+    - Ressourcer der ikke findes → 404, og konflikter (fx at låne en bog, der allerede er udlånt) → 409
+    - Databasens tilstand efter requestet (dokumenter oprettet, status ændret, intet ændret ved fejl)
+    - Privatliv: svar afslører aldrig en låners identitet for ikke-admins
+    - Kanttilfælde for den konkrete opgave (fx at melde en bog mistet to gange)
 3. Skriv de fejlende tests først: unit tests af servicen og integrationstests af
    endpointet. Kør dem og vis, at de fejler.
 4. Implementér nedefra og op: repository → service → controller → route.
@@ -129,6 +148,7 @@ Regler for kode og tests:
 - Validér al input i service-laget: typer, påkrævede felter, længder og
   tilladte enum-værdier.
 - Alle databasekald ligger i repositories. Byg aldrig queries direkte ud fra rå brugerinput: validér typer først, så fx `{ "$ne": null }` ikke kan sendes ind som et filter (NoSQL injection).
+- Validér id'er som gyldige ObjectId'er, før de bruges. Et ugyldigt id giver 400.
 - Hash passwords (bcrypt eller lignende). Returnér aldrig password-hashes.
 - Hemmeligheder ligger i `.env`, som aldrig bliver committet. Skriv aldrig en
   nøgle, et password eller en token i kode, tests eller eksempler.
@@ -137,7 +157,7 @@ Regler for kode og tests:
 ## Grænser: det må du ikke uden først at spørge et menneske
 
 - Tilføje, fjerne eller opgradere npm-pakker.
-- Ændre databaseskemaet eller migrations.
+- Ændre datamodellen: Mongoose-schemas, felter eller indexes.
 - Ændre en test, så den består. Hvis du mener, en test er forkert, så forklar
   hvorfor og lad et menneske beslutte.
 - Slette filer, eller flytte eller omdøbe eksisterende filer.
@@ -148,7 +168,7 @@ Regler for kode og tests:
 - Gætte, når en user story eller regel er uklar. Spørg, eller skriv din antagelse
   tydeligt og gør den nem at ændre.
 
-Du må aldrig opfinde bogstatusser, roller eller rapporttyper, der ikke står
+Du må aldrig opfinde bogstatusser, roller, meldingstyper eller donationsstatusser, der ikke står
 under **Domæne**. Foreslå dem i stedet.
 
 ## Sådan rapporterer du tilbage
@@ -170,7 +190,8 @@ forklarer problemer, du skriver ikke koden om.
 Tjek:
 
 1. **Arkitektur:** holder hvert lag sig til sit ansvar (arkitekturtabellen)?
-   Kig efter databasekald uden for repositories, `req`/`res` i services og
+   Kig efter databasekald uden for repositories, kald til Open Library uden for
+   `src/clients/`, `req`/`res` i services og
    forretningsregler i controllers.
 2. **Sikkerhed:** manglende auth- eller rolletjek, queries bygget direkte ud fra rå brugerinput (NoSQL injection),
    uvalideret input, lækkede hemmeligheder, password-hashes i svar, persondata i logs.
@@ -209,37 +230,61 @@ Rollerne bygger oven på hinanden: `admin` ⊇ `volunteer` ⊇ `user`.
 
 ### Centrale begreber
 
-- **Book (bog)**: titel, forfatter, genre, fiktion/fakta, beskrivelse, billede,
-  hyldeplads og status.
-- **Shelf location (hyldeplads)**: hvor bogen fysisk står.
-- **Loan (lån)**: en bruger har lånt en bog (startdato, afleveringsdato).
-- **Ping**: et anonymt signal fra en bruger til den nuværende låner om, at
-  brugeren gerne vil låne bogen. Brugeren, der pinger, må **aldrig** få at vide,
-  hvem låneren er.
-- **Report (melding)**: en bruger melder et problem med en bog. Typerne står nedenfor.
-- **Donation**: en bog, som en bruger har indtastet, og som er skjult, indtil en
-  admin godkender den.
+- **Book (bog)**: titel, forfatter, genre, bogtype (fiktion/fakta), aldersgruppe,
+  udgivelsesår, beskrivelse, forside-URL, hylde og status.
+- **Shelf (hylde)**: har en kode og en genre. Hyldepladsen vises altid som
+  `Hylde <kode> – <genre>`, fx `Hylde A02 – Romaner`.
+- **Loan (lån)**: et medlem har lånt en bog (lånedato, afleveringsdato, aktiv).
+  Medlemmet låner og afleverer selv. En bog kan aldrig have mere end ét aktivt lån.
+- **Ping**: et anonymt signal fra et medlem til den nuværende låner om, at
+  medlemmet gerne vil låne bogen. Ping er først muligt 30 dage efter lånedatoen.
+  Ét ping pr. medlem pr. lån. Den, der pinger, må **aldrig** få at vide, hvem
+  låneren er.
+- **Report (melding)**: et medlem melder et problem med en bog. Typerne står nedenfor.
+- **Donation**: en bog, som et medlem har sendt til godkendelse. Donationer har
+  deres egen collection og bliver først til en bog, når en admin godkender dem
+  og vælger en hylde.
 - **Notification (notifikation)**: en besked til frivillige eller admins om noget,
-  de skal håndtere.
+  de skal håndtere. Frivillige ser dem som opgaver. Notifikationer vises kun i
+  systemet og sendes ikke på mail.
+- **Global admin**: én admin, der oprettes fra `.env` og aldrig kan miste sin adminrolle.
 
-### Bogstatusser (FORSLAG, teamet skal bekræfte)
+### Bogstatusser
 
-| Status             | Betydning                                                             | Sættes af                                                |
-| ------------------ | --------------------------------------------------------------------- | -------------------------------------------------------- |
-| `pending_approval` | Doneret, ikke godkendt endnu, ikke synlig for brugere                 | Bruger donerer                                           |
-| `available`        | Står på sin plads og kan lånes                                        | Admin-godkendelse, aflevering, frivillig sætter på plads |
-| `on_loan`          | Udlånt                                                                | Lån                                                      |
-| `needs_reshelving` | Afleveret, men brugeren vidste ikke, hvor den skal stå                | Bruger ved aflevering                                    |
-| `reported_missing` | En bruger kunne ikke finde den på hylden                              | Bruger melder                                            |
-| `lost`             | Bekræftet væk (mistet af en låner, eller ikke fundet af en frivillig) | Låner melder mistet, eller frivillig markerer væk        |
-| `damaged`          | Ødelagt, slidt eller i stykker, og taget ud af udlån                  | Låner melder                                             |
+| Status | Betydning | Vises som | Sættes når |
+|---|---|---|---|
+| `available` | Står på sin plads og kan lånes | Ledig | En donation godkendes, en bog afleveres, en frivillig finder bogen eller sætter den på plads |
+| `on_loan` | Udlånt | Udlånt | Et medlem låner bogen |
+| `needs_reshelving` | Afleveret, men medlemmet vidste ikke, hvor den skal stå | Afventer hylde | Et medlem afleverer med "Jeg ved ikke, hvor den skal stå" |
+| `reported_missing` | Et medlem kunne ikke finde den på hylden | **Ikke tilgængelig** for medlemmer, **Eftersøges** for frivillige og admins | Et medlem melder bogen savnet på hylden |
+| `lost` | Bekræftet væk | **Kun synlig for admin** | Låneren melder bogen mistet, eller en frivillig markerer den som væk |
 
-### Rapporttyper (FORSLAG)
+Synlighed:
 
-| Type                  | Betydning                                   |
-| --------------------- | ------------------------------------------- |
-| `not_on_shelf`        | Bogen står som ledig, men er ikke på hylden |
-| `lost_by_borrower`    | Låneren har mistet bogen                    |
-| `damaged_by_borrower` | Låneren har ødelagt bogen                   |
-| `damaged_at_loan`     | Bogen var i stykker ved udlån               |
-| `worn_out`            | Bogen er så slidt, at den bør smides ud     |
+- Bøger med status `lost` vises kun for admin, på siden over bøger der er væk.
+  For alle andre er de væk fra katalog, søgning og bogside (404), og de kan ikke lånes.
+- Medlemmer kan kun filtrere på Ledig, Udlånt og Afventer hylde. Frivillige og
+  admins kan også filtrere på Eftersøges.
+- API'et sender den samme status til alle roller. Det er visningen, der vælger
+  teksten ud fra rollen.
+
+### Meldingstyper
+
+| Type | Betydning | Effekt |
+|---|---|---|
+| `not_on_shelf` | Bogen står som ledig, men er ikke på hylden | Bogen bliver `reported_missing`, og frivillige får opgaven **Find bogen** |
+| `lost_by_borrower` | Låneren har mistet bogen | Lånet afsluttes, og bogen bliver `lost` |
+| `damaged_by_borrower` | Låneren har ødelagt bogen | Ingen ændring af lån eller bog. Tæller som låners skade hos admin |
+| `damaged_at_loan` | Bogen var i stykker ved udlån | Ingen ændring af lån eller bog. Tæller ikke som låners skade |
+| `worn_out` | Bogen er så slidt, at den bør smides ud | Ingen ændring af lån eller bog. Tæller ikke som låners skade |
+
+En frivillig lukker en `not_on_shelf`-melding med `found` (bogen bliver `available`)
+eller `lost` (bogen bliver `lost`).
+
+### Donationsstatusser
+
+| Status | Betydning |
+|---|---|
+| `pending` | Sendt af et medlem, venter på admin. Ikke synlig i kataloget |
+| `approved` | Godkendt. Der er oprettet en bog med status `available` på den valgte hylde |
+| `rejected` | Afvist. Bliver aldrig til en bog og kan ikke godkendes bagefter |
