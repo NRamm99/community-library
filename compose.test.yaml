@@ -1,0 +1,30 @@
+services:
+  mongo-test:
+    image: mongo:8.0
+    command: [mongod, --replSet, library-test, --bind_ip_all]
+    ports:
+      - '127.0.0.1:27018:27017'
+    tmpfs:
+      - /data/db
+      - /data/configdb
+    healthcheck:
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --eval
+        - |
+          try {
+            rs.status();
+          } catch (error) {
+            if (error.codeName !== "NotYetInitialized") throw error;
+            rs.initiate({
+              _id: "library-test",
+              members: [{ _id: 0, host: "mongo-test:27017" }]
+            });
+          }
+          quit(db.hello().isWritablePrimary ? 0 : 1);
+      interval: 5s
+      timeout: 5s
+      start_period: 10s
+      retries: 12
