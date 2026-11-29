@@ -23,6 +23,12 @@ npm run dev
 
 Tjek at serveren kører: `GET http://localhost:3000/api/health`
 
+## Global admin
+
+Udfyld `GLOBAL_ADMIN_NAME`, `GLOBAL_ADMIN_EMAIL` og `GLOBAL_ADMIN_PASSWORD` i `.env` for at oprette den globale admin. Kør `npm run dev` eller `npm start`. Serveren opretter kontoen efter forbindelsen til MongoDB og gemmer kun en hash af adgangskoden.
+
+Lad alle tre felter stå tomme, hvis du vil starte serveren uden at oprette en admin. Delvis konfiguration giver en fejl ved opstart. Senere opstarter genbruger den eksisterende globale admin med dens gemte oplysninger.
+
 ## Scripts
 
 - `npm run dev` – start med watch
