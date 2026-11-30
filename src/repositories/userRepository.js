@@ -36,8 +36,17 @@ export async function findById(id) {
 }
 
 export async function findByEmail(email) {
+  return toUser(await User.findOne(emailFilter(email)));
+}
+
+function emailFilter(email) {
   if (typeof email !== 'string') throw new ValidationError('Invalid email');
-  return toUser(await User.findOne({ email: email.trim().toLowerCase() }));
+  return { email: email.trim().toLowerCase() };
+}
+
+export async function findByEmailWithPasswordHash(email) {
+  const user = await User.findOne(emailFilter(email)).select('+passwordHash');
+  return user ? { ...toUser(user), passwordHash: user.passwordHash } : null;
 }
 
 export async function findGlobalAdmin() {
