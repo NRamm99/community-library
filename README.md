@@ -17,7 +17,7 @@ Eksamensprojekt: et bibliotek hvor et community kan dele og låne bøger.
 
 ```bash
 npm install
-cp .env.example .env   # udfyld MONGODB_URI
+cp .env.example .env   # udfyld MONGODB_URI og SESSION_SECRET
 npm run dev
 ```
 
@@ -34,6 +34,14 @@ Ved opstart tilføjer serveren de seks hylder med fast kode og genre fra mockupp
 Udfyld `GLOBAL_ADMIN_NAME`, `GLOBAL_ADMIN_EMAIL` og `GLOBAL_ADMIN_PASSWORD` i `.env` for at oprette den globale admin. Kør `npm run dev` eller `npm start`. Serveren opretter kontoen efter forbindelsen til MongoDB og gemmer kun en hash af adgangskoden.
 
 Lad alle tre felter stå tomme, hvis du vil starte serveren uden at oprette en admin. Delvis konfiguration giver en fejl ved opstart. Senere opstarter genbruger den eksisterende globale admin med dens gemte oplysninger.
+
+## Login og Postman
+
+Sæt `SESSION_SECRET` i `.env` til en tilfældig hemmelighed med mindst 32 bytes entropi. Du kan generere den med `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`. Alle serverinstanser skal bruge samme hemmelighed og MongoDB-database.
+
+I produktion (`NODE_ENV=production`) kræver session-cookien HTTPS. Ved TLS-terminering i én betroet reverse proxy sættes `TRUST_PROXY=1`. Begræns adgangen til appen, så al trafik kommer gennem den proxy, og lad proxyen overskrive `X-Forwarded-Proto`.
+
+Importér [Auth API-collectionen](postman/auth.postman_collection.json) i Postman. Sæt `baseUrl` til din lokale server og udfyld `authEmail`, `authPassword` og `wrongPassword` lokalt. Brug en konto fra testmiljøet, fx den seedede admin. Kør collectionen i dens viste rækkefølge med cookie-jar aktiveret, så den samme session bruges frem til logout.
 
 ## Scripts
 
