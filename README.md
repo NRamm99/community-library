@@ -23,6 +23,12 @@ npm run dev
 
 Tjek at serveren kører: `GET http://localhost:3000/api/health`
 
+## Standardhylder
+
+Ved opstart tilføjer serveren de seks hylder med fast kode og genre fra mockupperne. Hyldekoden identificerer hylden, så genstart genbruger de hylder, der allerede findes.
+
+`bookRepository` gemmer hyldens ID som `shelfId`. Ved opslag følger hyldens kode og genre med i feltet `shelf`. For en bog uden hylde er feltet `null`.
+
 ## Global admin
 
 Udfyld `GLOBAL_ADMIN_NAME`, `GLOBAL_ADMIN_EMAIL` og `GLOBAL_ADMIN_PASSWORD` i `.env` for at oprette den globale admin. Kør `npm run dev` eller `npm start`. Serveren opretter kontoen efter forbindelsen til MongoDB og gemmer kun en hash af adgangskoden.
