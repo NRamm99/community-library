@@ -26,3 +26,9 @@ export async function findById(id) {
 export async function findAll() {
   return withShelf(Book.find());
 }
+
+export async function findByStatuses(statuses) {
+  return Book.find({ status: { $in: statuses } })
+    .select('title author coverUrl status')
+    .lean();
+}
