@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import cors from 'cors';
 import { createSessionMiddleware } from './config/session.js';
@@ -5,6 +6,8 @@ import authRoutes from './routes/authRoutes.js';
 import health from './routes/health.js';
 import { notFound } from './middleware/notFound.js';
 import { errorHandler } from './middleware/errorHandler.js';
+
+const publicDir = fileURLToPath(new URL('../public', import.meta.url));
 
 export function createApp({
   connection,
@@ -17,6 +20,7 @@ export function createApp({
 
   app.use(cors());
   app.use(express.json());
+  app.use(express.static(publicDir));
   app.use('/api/health', health);
   if (connection) {
     app.use(createSessionMiddleware(connection, sessionSecret, secureCookies));

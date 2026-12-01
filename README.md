@@ -48,6 +48,7 @@ Importér [Auth API-collectionen](postman/auth.postman_collection.json) i Postma
 - `npm run dev` – start med watch
 - `npm start` – start server
 - `npm test` – kør tests
+- `npm run test:ui` – kør kun UI-testene (kræver hverken MongoDB eller Open Library)
 - `npm run lint` / `npm run format` – lint og formatér
 
 ## Kør tests med MongoDB
@@ -85,6 +86,22 @@ src/
   config/        # db-forbindelse m.m.
   app.js         # Express-app
   server.js      # entrypoint
+public/          # statiske sider (HTML, CSS, JS), som Express serverer
 tests/
+  ui/            # UI-tests af siderne
 docs/
 ```
+
+## Beslutninger
+
+### Frontend: statiske HTML-, CSS- og JavaScript-filer
+
+Siderne ligger som almindelige filer i `public/`, og Express serverer dem med `express.static`. Det kræver ingen nye runtime-pakker og intet build-trin, så alle i teamet kan læse og forklare hver fil. Siderne henter data fra vores eget REST API.
+
+### UI-tests: Vitest med jsdom og Testing Library
+
+UI-testene henter en side fra appen med Supertest, læser HTML'en med `jsdom` og finder elementer med `@testing-library/dom`, ligesom en bruger ville finde dem (rolle og tekst). De kører i Vitest, som vi allerede bruger, og kræver hverken en browser, MongoDB eller Open Library. De tester ikke CSS eller layout i en rigtig browser.
+
+### Navn: Bogreolen
+
+Siden hedder "Bogreolen". Mockupperne i `docs/mockups/` viser navnet "Hylden", men opgaven har forrang.
