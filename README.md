@@ -41,7 +41,13 @@ Sæt `SESSION_SECRET` i `.env` til en tilfældig hemmelighed med mindst 32 bytes
 
 I produktion (`NODE_ENV=production`) kræver session-cookien HTTPS. Ved TLS-terminering i én betroet reverse proxy sættes `TRUST_PROXY=1`. Begræns adgangen til appen, så al trafik kommer gennem den proxy, og lad proxyen overskrive `X-Forwarded-Proto`.
 
-Importér [Auth API-collectionen](postman/auth.postman_collection.json) i Postman. Sæt `baseUrl` til din lokale server og udfyld `authEmail`, `authPassword` og `wrongPassword` lokalt. Brug en konto fra testmiljøet, fx den seedede admin. Kør collectionen i dens viste rækkefølge med cookie-jar aktiveret, så den samme session bruges frem til logout.
+Importér [Auth API-collectionen](postman/auth.postman_collection.json) i Postman. Sæt `baseUrl` til din lokale server og udfyld `authEmail`, `authPassword` og `wrongPassword` lokalt. Brug en konto fra testmiljøet, fx den seedede admin. Kør login-requests i deres viste rækkefølge med cookie-jar aktiveret, så den samme session bruges frem til logout.
+
+### Nulstilling af password i udvikling
+
+Brug en dedikeret lokal testkonto. Sæt `NODE_ENV=development` og `DEV_MAILBOX=1` for at aktivere dummy-mailboksen på `http://127.0.0.1:3001/dev/mail/latest`. Hvis du ændrer `DEV_MAILBOX_PORT`, skal du også ændre `devMailboxUrl` i Postman. Mailboksen gemmer kun den seneste mail i hukommelsen. `PASSWORD_RESET_ORIGIN` styrer, hvor nulstillingslinket peger hen, og har som standard samme port som API'et på localhost.
+
+Kør requests i mappen **Password reset (local development)** enkeltvis i rækkefølge. Udfyld `resetEmail`, `unknownResetEmail` og `resetNewPassword` lokalt. Efter **Read latest dummy mail** kopierer du værdien efter `#token=` til den lokale variabel `resetToken`. Nulstilling ændrer testkontoens password og gør dens aktive sessioner ugyldige. Ryd den lokale `resetToken` efter testen.
 
 ## Scripts
 

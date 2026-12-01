@@ -3,11 +3,12 @@ import { sessionCookieName, sessionCookieOptions } from '../config/session.js';
 import * as authService from '../services/authService.js';
 
 export async function login(req, res) {
-  const user = await authService.login(req.body);
+  const { profile, sessionVersion } = await authService.authenticateForSession(req.body);
   await promisify(req.session.regenerate).call(req.session);
-  req.session.userId = user.id;
+  req.session.userId = profile.id;
+  if (sessionVersion > 0) req.session.sessionVersion = sessionVersion;
   await promisify(req.session.save).call(req.session);
-  res.set('Cache-Control', 'no-store').status(200).json(user);
+  res.set('Cache-Control', 'no-store').status(200).json(profile);
 }
 
 export async function logout(req, res) {

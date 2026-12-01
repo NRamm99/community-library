@@ -1,16 +1,20 @@
 import express from 'express';
 import cors from 'cors';
 import { createSessionMiddleware } from './config/session.js';
-import authRoutes from './routes/authRoutes.js';
+import authRoutes, { createPasswordResetRouter } from './routes/authRoutes.js';
 import health from './routes/health.js';
 import { notFound } from './middleware/notFound.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import { createDummyMailer } from './services/dummyMailer.js';
+import { createPasswordResetService } from './services/passwordResetService.js';
 
 export function createApp({
   connection,
   sessionSecret,
   secureCookies = false,
   trustProxy = false,
+  mailer = createDummyMailer(),
+  passwordResetOrigin = 'http://localhost:3000',
 } = {}) {
   const app = express();
   app.set('trust proxy', trustProxy);
@@ -21,6 +25,8 @@ export function createApp({
   if (connection) {
     app.use(createSessionMiddleware(connection, sessionSecret, secureCookies));
     app.use('/api/auth', authRoutes);
+    const passwordReset = createPasswordResetService({ mailer, origin: passwordResetOrigin });
+    app.use('/api/auth', createPasswordResetRouter(passwordReset));
   }
   app.use(notFound);
   app.use(errorHandler);
