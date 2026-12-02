@@ -151,7 +151,7 @@ Regler for kode og tests:
 - Alle databasekald ligger i repositories. Byg aldrig queries direkte ud fra rå brugerinput: validér typer først, så fx `{ "$ne": null }` ikke kan sendes ind som et filter (NoSQL injection).
 - Validér id'er som gyldige ObjectId'er, før de bruges. Et ugyldigt id giver 400.
 - Hash passwords (bcrypt eller lignende). Returnér aldrig password-hashes.
-- Hemmeligheder ligger i `.env`, som aldrig bliver committet. Skriv aldrig en
+- Hemmeligheder ligger i `../../.env`, som aldrig bliver committet. Skriv aldrig en
   nøgle, et password eller en token i kode, tests eller eksempler.
 - Log ikke persondata (navne, e-mails, passwords, tokens).
 
@@ -248,7 +248,7 @@ Rollerne bygger oven på hinanden: `admin` ⊇ `volunteer` ⊇ `user`.
 - **Notification (notifikation)**: en besked til frivillige eller admins om noget,
   de skal håndtere. Frivillige ser dem som opgaver. Notifikationer vises kun i
   systemet og sendes ikke på mail.
-- **Global admin**: én admin, der oprettes fra `.env` og aldrig kan miste sin adminrolle.
+- **Global admin**: én admin, der oprettes fra `../../.env` og aldrig kan miste sin adminrolle.
 
 ### Bogstatusser
 
