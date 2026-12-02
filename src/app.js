@@ -3,6 +3,7 @@ import cors from 'cors';
 import { createSessionMiddleware } from './config/session.js';
 import authRoutes from './routes/authRoutes.js';
 import health from './routes/health.js';
+import notificationRoutes from './routes/notificationRoutes.js';
 import { notFound } from './middleware/notFound.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
@@ -21,6 +22,7 @@ export function createApp({
   if (connection) {
     app.use(createSessionMiddleware(connection, sessionSecret, secureCookies));
     app.use('/api/auth', authRoutes);
+    app.use('/api/notifications', notificationRoutes);
   }
   app.use(notFound);
   app.use(errorHandler);
