@@ -5,6 +5,7 @@ import { createSessionMiddleware } from './config/session.js';
 import authRoutes, { createPasswordResetRouter } from './routes/authRoutes.js';
 import bookRoutes from './routes/bookRoutes.js';
 import health from './routes/health.js';
+import notificationRoutes from './routes/notificationRoutes.js';
 import { notFound } from './middleware/notFound.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { createDummyMailer } from './services/dummyMailer.js';
@@ -30,6 +31,7 @@ export function createApp({
   if (connection) {
     app.use(createSessionMiddleware(connection, sessionSecret, secureCookies));
     app.use('/api/auth', authRoutes);
+    app.use('/api/notifications', notificationRoutes);
     const passwordReset = createPasswordResetService({ mailer, origin: passwordResetOrigin });
     app.use('/api/auth', createPasswordResetRouter(passwordReset));
     app.use('/api/books', bookRoutes);
