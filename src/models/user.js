@@ -19,6 +19,9 @@ const userSchema = new mongoose.Schema(
       select: false,
       validate: { validator: isPasswordHash, message: 'A valid password hash is required' },
     },
+    passwordResetTokenHash: { type: String, select: false, index: { sparse: true } },
+    passwordResetExpiresAt: { type: Date, select: false },
+    sessionVersion: { type: Number, default: 0 },
     role: {
       type: String,
       required: true,

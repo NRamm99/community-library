@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Community Library Auth API",
-    "description": "Run in order against the local API. Set authEmail, authPassword and wrongPassword locally before running.",
+    "description": "Run the login requests in order against the local API. Set authEmail, authPassword and wrongPassword locally. Run the password reset folder separately using its instructions.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -208,6 +208,295 @@
           }
         }
       ]
+    },
+    {
+      "name": "Password reset (local development)",
+      "description": "Run these requests individually in order with a dedicated test account. Set resetEmail, unknownResetEmail and resetNewPassword locally. After reading the latest mail, copy the token from the link fragment into the local resetToken variable. A successful reset changes the test account's password. Clear resetToken when done.",
+      "item": [
+        {
+          "name": "Forgot password with a known email",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/forgot-password",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{passwordResetBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('passwordResetBody', JSON.stringify({ email: pm.variables.get('resetEmail') }));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Returns the expected response', () => pm.expect(pm.response.json()).to.eql({\"message\":\"If the email address exists, a reset link has been sent.\"}));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Forgot password with an unknown email",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/forgot-password",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{passwordResetBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('passwordResetBody', JSON.stringify({ email: pm.variables.get('unknownResetEmail') }));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Returns the expected response', () => pm.expect(pm.response.json()).to.eql({\"message\":\"If the email address exists, a reset link has been sent.\"}));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Forgot password with invalid email input",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/forgot-password",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{passwordResetBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.variables.set('passwordResetBody', JSON.stringify({ email: {} }));"]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Returns the expected response', () => pm.expect(pm.response.json()).to.eql({\"error\":\"Invalid email\"}));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read latest dummy mail",
+          "request": {
+            "method": "GET",
+            "url": "{{devMailboxUrl}}/dev/mail/latest"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Returns 200', () => pm.response.to.have.status(200));"]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Contains a reset link for the test account', () => {",
+                  "  const mail = pm.response.json();",
+                  "  pm.expect(mail.to).to.eql(pm.variables.get('resetEmail').trim().toLowerCase());",
+                  "  pm.expect(mail.resetUrl).to.match(/\\/reset-password#token=[a-zA-Z0-9_-]{43}$/);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reset password with a valid token",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/reset-password",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{passwordResetBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('passwordResetBody', JSON.stringify({ token: pm.variables.get('resetToken'), newPassword: pm.variables.get('resetNewPassword') }));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Returns the expected response', () => pm.expect(pm.response.json()).to.eql({\"message\":\"Password has been reset.\"}));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reset password with a used token",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/reset-password",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{passwordResetBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('passwordResetBody', JSON.stringify({ token: pm.variables.get('resetToken'), newPassword: pm.variables.get('resetNewPassword') }));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Returns the expected response', () => pm.expect(pm.response.json()).to.eql({\"error\":\"Invalid or expired reset token\"}));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reset password with invalid input",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/reset-password",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{passwordResetBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.variables.set('passwordResetBody', JSON.stringify({ token: {} }));"]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Returns the expected response', () => pm.expect(pm.response.json()).to.eql({\"error\":\"Invalid or expired reset token\"}));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "variable": [
@@ -225,6 +514,26 @@
     },
     {
       "key": "wrongPassword",
+      "value": ""
+    },
+    {
+      "key": "devMailboxUrl",
+      "value": "http://127.0.0.1:3001"
+    },
+    {
+      "key": "resetEmail",
+      "value": ""
+    },
+    {
+      "key": "unknownResetEmail",
+      "value": ""
+    },
+    {
+      "key": "resetNewPassword",
+      "value": ""
+    },
+    {
+      "key": "resetToken",
       "value": ""
     }
   ]
