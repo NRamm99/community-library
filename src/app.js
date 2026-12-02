@@ -3,6 +3,7 @@ import express from 'express';
 import cors from 'cors';
 import { createSessionMiddleware } from './config/session.js';
 import authRoutes, { createPasswordResetRouter } from './routes/authRoutes.js';
+import bookRoutes from './routes/bookRoutes.js';
 import health from './routes/health.js';
 import { notFound } from './middleware/notFound.js';
 import { errorHandler } from './middleware/errorHandler.js';
@@ -31,6 +32,7 @@ export function createApp({
     app.use('/api/auth', authRoutes);
     const passwordReset = createPasswordResetService({ mailer, origin: passwordResetOrigin });
     app.use('/api/auth', createPasswordResetRouter(passwordReset));
+    app.use('/api/books', bookRoutes);
   }
   app.use(notFound);
   app.use(errorHandler);

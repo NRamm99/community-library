@@ -497,6 +497,74 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Books",
+      "description": "Run the authenticated request after Login with valid credentials and before Logout. The anonymous request disables cookies.",
+      "item": [
+        {
+          "name": "List books with a session",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/books"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Returns 200', () => pm.response.to.have.status(200));"]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns a catalog array', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Includes only catalog fields and visible statuses', () => pm.response.json().forEach(book => { pm.expect(book).to.have.all.keys('id', 'title', 'author', 'coverUrl', 'status'); pm.expect(book.status).to.be.oneOf(['available', 'on_loan', 'needs_reshelving', 'reported_missing']); }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List books without a session",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/books"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('Returns 401', () => pm.response.to.have.status(401));"]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Requires authentication', () => pm.expect(pm.response.json()).to.eql({ error: 'Authentication required' }));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "variable": [
