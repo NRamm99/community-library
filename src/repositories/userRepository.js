@@ -30,9 +30,11 @@ export async function create({ name, email, passwordHash, role }) {
   }
 }
 
-export async function findById(id) {
+export async function findById(id, { includeSessionVersion = false } = {}) {
   if (!mongoose.isObjectIdOrHexString(id)) throw new ValidationError('Invalid user id');
-  return toUser(await User.findById(id));
+  const user = await User.findById(id);
+  if (!user || !includeSessionVersion) return toUser(user);
+  return { ...toUser(user), sessionVersion: user.sessionVersion };
 }
 
 export async function findByEmail(email) {
@@ -46,7 +48,39 @@ function emailFilter(email) {
 
 export async function findByEmailWithPasswordHash(email) {
   const user = await User.findOne(emailFilter(email)).select('+passwordHash');
-  return user ? { ...toUser(user), passwordHash: user.passwordHash } : null;
+  return user
+    ? { ...toUser(user), passwordHash: user.passwordHash, sessionVersion: user.sessionVersion }
+    : null;
+}
+
+export async function savePasswordReset(email, tokenHash, expiresAt) {
+  const user = await User.findOneAndUpdate(
+    emailFilter(email),
+    { $set: { passwordResetTokenHash: tokenHash, passwordResetExpiresAt: expiresAt } },
+    { projection: { email: 1 } },
+  );
+  return user?.email ?? null;
+}
+
+function activePasswordReset(tokenHash, now) {
+  return { passwordResetTokenHash: tokenHash, passwordResetExpiresAt: { $gt: now } };
+}
+
+export async function findActivePasswordReset(tokenHash, now) {
+  return User.findOne(activePasswordReset(tokenHash, now)).select('_id +passwordHash');
+}
+
+export async function consumePasswordReset({ userId, tokenHash, now, passwordHash }) {
+  const result = await User.updateOne(
+    { _id: userId, ...activePasswordReset(tokenHash, now) },
+    {
+      $set: { passwordHash },
+      $unset: { passwordResetTokenHash: '', passwordResetExpiresAt: '' },
+      $inc: { sessionVersion: 1 },
+    },
+    { runValidators: true },
+  );
+  return result.matchedCount === 1;
 }
 
 export async function findGlobalAdmin() {
