@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="da">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Administration</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="container administration">
+      <h1>Administration</h1>
+      <div class="administration-tabs" role="group" aria-label="Administrationsfaner">
+        <button type="button" aria-pressed="false">Donationer</button>
+        <button type="button" aria-pressed="false">Udlån</button>
+        <button type="button" aria-pressed="true">Medlemmer</button>
+        <button type="button" aria-pressed="false">Forsvundne</button>
+        <button type="button" aria-pressed="false">Hændelser</button>
+        <button type="button" aria-pressed="false">Bogsamling</button>
+      </div>
+    </main>
+    <script>
+      const tabs = document.querySelectorAll('.administration-tabs button');
+
+      for (const tab of tabs) {
+        tab.addEventListener('click', () => {
+          for (const otherTab of tabs) {
+            otherTab.setAttribute('aria-pressed', String(otherTab === tab));
+          }
+        });
+      }
+    </script>
+  </body>
+</html>

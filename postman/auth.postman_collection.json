@@ -565,6 +565,95 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Administration",
+      "description": "Sign in as an admin with Login with valid credentials before running the authenticated requests. The anonymous requests disable cookies.",
+      "item": [
+        {
+          "name": "Check access with an admin session",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Confirms admin access', () => pm.expect(pm.response.json()).to.eql({ status: 'ok' }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Check access without a session",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Requires authentication', () => pm.expect(pm.response.json()).to.eql({ error: 'Authentication required' }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Open the administration page with an admin session",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/administration"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Serves the administration page', () => { pm.expect(pm.response.headers.get('Content-Type')).to.include('text/html'); pm.expect(pm.response.text()).to.include('<h1>Administration</h1>'); });",
+                  "pm.test('Prevents caching', () => pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Open the administration page without a session",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/administration"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Requires authentication', () => pm.expect(pm.response.json()).to.eql({ error: 'Authentication required' }));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "variable": [
