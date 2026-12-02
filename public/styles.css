@@ -1,10 +1,13 @@
 /* Colours and layout follow the mockups in docs/mockups/. */
 :root {
   --color-page: #ffffff;
-  --color-header: #fcfbf7;
-  --color-border: #e4e1d8;
+  --color-header: #fffdf9;
+  --color-navigation: #f0eee5;
+  --color-border: #dbd8cc;
   --color-text: #1f2a24;
-  --color-primary: #2c4a3c;
+  --color-navigation-text: #40493f;
+  --color-muted: #5e6158;
+  --color-primary: #283a2e;
   --font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
 
@@ -23,20 +26,31 @@ body {
 }
 
 .container {
-  max-width: 1200px;
+  max-width: 1312px;
   margin: 0 auto;
   padding: 0 16px;
 }
 
 .site-header {
   background: var(--color-header);
-  border-bottom: 1px solid var(--color-border);
 }
 
-.site-header .container {
-  display: flex;
+.site-header a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.site-header :focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+.header-content {
+  display: grid;
+  grid-template-columns: minmax(max-content, 0.6fr) minmax(0, 2.4fr) minmax(max-content, 0.85fr);
   align-items: center;
-  min-height: 80px;
+  gap: 1.5rem;
+  min-height: 85px;
 }
 
 .logo {
@@ -45,4 +59,181 @@ body {
   font-size: 2rem;
   font-weight: 800;
   letter-spacing: -0.04em;
+}
+
+.site-search {
+  display: flex;
+  min-width: 0;
+  min-height: 48px;
+  align-items: center;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-page);
+}
+
+.site-search input {
+  flex: 1;
+  min-width: 0;
+  align-self: stretch;
+  padding: 0 0.875rem;
+  border: 0;
+  border-radius: 10px 0 0 10px;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  text-overflow: ellipsis;
+}
+
+.site-search input::placeholder {
+  color: var(--color-muted);
+  opacity: 1;
+}
+
+.site-search button {
+  display: grid;
+  flex: 0 0 48px;
+  min-height: 36px;
+  place-items: center;
+  border: 0;
+  border-left: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-primary);
+  cursor: pointer;
+}
+
+.search-icon {
+  position: relative;
+  width: 16px;
+  height: 16px;
+  margin: 0 4px 4px 0;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+}
+
+.search-icon::after {
+  content: '';
+  position: absolute;
+  right: -7px;
+  bottom: -3px;
+  width: 7px;
+  height: 2px;
+  transform: rotate(45deg);
+  border-radius: 1px;
+  background: currentColor;
+}
+
+.member-navigation,
+.catalog-navigation,
+.staff-navigation,
+.navigation-content {
+  display: flex;
+  align-items: center;
+}
+
+.member-navigation {
+  justify-self: end;
+  gap: 1.25rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.member-navigation a:hover,
+.staff-navigation a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.loans-link {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+
+.navigation-bar {
+  border-block: 1px solid var(--color-border);
+  background: var(--color-navigation);
+  color: var(--color-navigation-text);
+}
+
+.navigation-content {
+  justify-content: space-between;
+  gap: 0 1.5rem;
+  flex-wrap: wrap;
+}
+
+.catalog-navigation,
+.staff-navigation {
+  gap: 0 2rem;
+  flex-wrap: wrap;
+  font-weight: 650;
+}
+
+.staff-navigation {
+  gap: 0 1.5rem;
+}
+
+.staff-navigation[hidden] {
+  display: none;
+}
+
+.catalog-navigation a,
+.staff-navigation a {
+  padding: 0.875rem 0;
+}
+
+.catalog-navigation a {
+  box-shadow: inset 0 -3px transparent;
+}
+
+.catalog-navigation a:hover,
+.catalog-navigation [aria-current='page'] {
+  color: var(--color-primary);
+  box-shadow: inset 0 -3px currentColor;
+}
+
+.catalog-navigation [aria-current='page'] {
+  font-weight: 750;
+}
+
+@media (max-width: 48rem) {
+  .header-content {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.625rem 0.75rem;
+    padding-block: 0.75rem;
+  }
+
+  .logo {
+    font-size: clamp(1.375rem, 5vw, 2rem);
+  }
+
+  .site-search {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .member-navigation {
+    grid-column: 2;
+    grid-row: 1;
+    gap: 0.625rem;
+  }
+
+  .loans-link {
+    padding-inline: 0.5rem;
+  }
+
+  .catalog-navigation,
+  .staff-navigation,
+  .member-navigation {
+    font-size: 0.875rem;
+  }
+
+  .catalog-navigation,
+  .staff-navigation {
+    gap: 0 1.25rem;
+  }
+
+  .catalog-navigation a,
+  .staff-navigation a {
+    padding-block: 0.625rem;
+  }
 }
