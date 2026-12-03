@@ -96,6 +96,17 @@ function coverElement(coverUrl) {
   return cover;
 }
 
+// The title links to the page of the book.
+function bookTitle({ id, title }) {
+  const heading = document.createElement('h3');
+  heading.className = 'book-title';
+  const link = document.createElement('a');
+  link.href = `/book.html?id=${encodeURIComponent(id)}`;
+  link.textContent = title;
+  heading.append(link);
+  return heading;
+}
+
 // textContent is used everywhere so a title or author can never become HTML.
 function bookCard(book, role) {
   const card = document.createElement('li');
@@ -103,7 +114,7 @@ function bookCard(book, role) {
   status.dataset.status = book.status;
   card.append(
     coverElement(book.coverUrl),
-    textElement('h3', 'book-title', book.title),
+    bookTitle(book),
     textElement('p', 'book-author', book.author),
     status,
   );

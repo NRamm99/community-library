@@ -1,5 +1,5 @@
-import { ValidationError } from '../errors/index.js';
-import { findByStatuses } from '../repositories/bookRepository.js';
+import { NotFoundError, ValidationError } from '../errors/index.js';
+import { findById, findByStatuses } from '../repositories/bookRepository.js';
 
 const catalogStatuses = ['available', 'on_loan', 'needs_reshelving', 'reported_missing'];
 const staffRoles = ['volunteer', 'admin'];
@@ -66,4 +66,26 @@ export async function listCatalogBooks({ query = {}, role } = {}) {
     status,
     shelf: shelf ? { code: shelf.code, genre: shelf.genre } : null,
   }));
+}
+
+// A lost book only exists for an admin. Everyone else gets the same answer as for an unknown id.
+export async function getBook({ bookId, role } = {}) {
+  const book = await findById(bookId);
+  if (!book || (book.status === 'lost' && role !== 'admin')) {
+    throw new NotFoundError('Book not found');
+  }
+
+  return {
+    id: book._id.toString(),
+    title: book.title,
+    author: book.author,
+    genre: book.genre,
+    type: book.type,
+    ageGroup: book.ageGroup,
+    publicationYear: book.publicationYear ?? null,
+    description: book.description ?? null,
+    coverUrl: book.coverUrl ?? null,
+    status: book.status,
+    shelf: book.shelf ? { code: book.shelf.code, genre: book.shelf.genre } : null,
+  };
 }

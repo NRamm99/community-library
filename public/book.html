@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="da">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bog – Bogreolen</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="/navigation.js" defer></script>
+    <script src="/book.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-content">
+        <h1 class="logo"><a href="/">Bogreolen</a></h1>
+        <form
+          class="site-search"
+          role="search"
+          aria-label="Søg i kataloget"
+          action="/"
+          method="get"
+        >
+          <input
+            id="catalog-search"
+            type="search"
+            name="q"
+            aria-label="Søg efter titel, forfatter eller emne"
+            placeholder="Søg efter titel, forfatter eller emne"
+          />
+          <button type="submit" aria-label="Søg">
+            <span class="search-icon" aria-hidden="true"></span>
+          </button>
+        </form>
+        <nav class="member-navigation" aria-label="Medlemsfunktioner">
+          <a href="/doner">Donér en bog</a>
+          <a class="loans-link" href="/mine-laan">Mine lån</a>
+        </nav>
+      </div>
+      <div class="navigation-bar">
+        <div class="container navigation-content">
+          <nav class="catalog-navigation" aria-label="Bogkategorier">
+            <a href="/" aria-current="page">Alle bøger</a>
+            <a href="/?bookType=fiction">Skønlitteratur</a>
+            <a href="/?bookType=nonfiction">Faglitteratur</a>
+            <a href="/?ageGroup=B%C3%B8rn">Børnebøger</a>
+            <a href="/?ageGroup=Unge">Ungdomsbøger</a>
+          </nav>
+          <nav class="staff-navigation" aria-label="Frivillig og administration" hidden>
+            <a href="/frivillig" data-role-link="volunteer" hidden>Frivillig</a>
+            <a href="/administration" data-role-link="admin" hidden>Administration</a>
+          </nav>
+        </div>
+      </div>
+    </header>
+    <main class="container book-details">
+      <a class="back-link" href="/">Tilbage til kataloget</a>
+      <p id="book-error" class="catalog-message" role="alert" hidden>
+        Kunne ikke hente bogen. Prøv igen senere.
+      </p>
+      <p id="book-not-found" class="catalog-message" hidden>Bogen findes ikke.</p>
+      <article id="book" class="book-layout" hidden></article>
+    </main>
+  </body>
+</html>
