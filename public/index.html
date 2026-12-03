@@ -32,6 +32,9 @@
         <nav class="member-navigation" aria-label="Medlemsfunktioner">
           <a href="/doner">Donér en bog</a>
           <a class="loans-link" href="/mine-laan">Mine lån</a>
+          <a data-session-link="login" href="/login" hidden>Log ind</a>
+          <button data-session-link="logout" type="button" hidden>Log ud</button>
+          <span id="logout-error" role="alert" hidden>Kunne ikke logge ud. Prøv igen.</span>
         </nav>
       </div>
       <div class="navigation-bar">
@@ -45,7 +48,7 @@
           </nav>
           <nav class="staff-navigation" aria-label="Frivillig og administration" hidden>
             <a href="/frivillig" data-role-link="volunteer" hidden>Frivillig</a>
-            <a href="/administration" data-role-link="admin" hidden>Administration</a>
+            <a href="/api/admin/administration" data-role-link="admin" hidden>Administration</a>
           </nav>
         </div>
       </div>
