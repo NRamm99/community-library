@@ -1,0 +1,162 @@
+{
+  "info": {
+    "name": "Community Library Notifications API",
+    "description": "Run in order against a local test instance. Set staffEmail and staffPassword for a volunteer or admin account. Set notificationId to the ID of an open test notification visible to that account.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "staffEmail", "value": "" },
+    { "key": "staffPassword", "value": "" },
+    { "key": "notificationId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "List notifications without login",
+      "protocolProfileBehavior": { "disableCookies": true },
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/notifications?status=open"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.test('Requires authentication', () => pm.response.to.have.status(401));"]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Log in as volunteer or admin",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/login",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{{loginBody}}",
+          "options": { "raw": { "language": "json" } }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set('loginBody', JSON.stringify({",
+              "  email: pm.variables.get('staffEmail'),",
+              "  password: pm.variables.get('staffPassword')",
+              "}));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns a staff session', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().role).to.be.oneOf(['volunteer', 'admin']);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List open notifications",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/notifications?status=open"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns open notifications with a book title', () => {",
+              "  pm.response.to.have.status(200);",
+              "  const notifications = pm.response.json();",
+              "  pm.expect(notifications).to.be.an('array');",
+              "  notifications.forEach(({ book, handledAt }) => {",
+              "    pm.expect(book.title).to.be.a('string');",
+              "    pm.expect(handledAt).to.eql(null);",
+              "  });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Handle the selected test notification",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/notifications/{{notificationId}}/handled"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns the handled notification', () => {",
+              "  pm.response.to.have.status(200);",
+              "  const notification = pm.response.json();",
+              "  pm.expect(notification.id).to.eql(pm.variables.get('notificationId'));",
+              "  pm.expect(notification.handledAt).to.be.a('string');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Handle the same notification again",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/notifications/{{notificationId}}/handled"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns a conflict on retry', () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List handled notifications",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/notifications?status=handled"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Only returns handled notifications and includes the handled test item', () => {",
+              "  pm.response.to.have.status(200);",
+              "  const notifications = pm.response.json();",
+              "  pm.expect(notifications).to.be.an('array');",
+              "  pm.expect(notifications.every(({ handledAt }) => typeof handledAt === 'string')).to.eql(true);",
+              "  pm.expect(notifications.map(({ id }) => id)).to.include(pm.variables.get('notificationId'));",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
