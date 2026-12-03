@@ -3,6 +3,7 @@ import { findByStatuses } from '../repositories/bookRepository.js';
 
 const catalogStatuses = ['available', 'on_loan', 'needs_reshelving', 'reported_missing'];
 const staffRoles = ['volunteer', 'admin'];
+const maxSearchLength = 100;
 
 // The values a filter may have. A bookType filter is stored in the type field of a book.
 const allowedFilters = {
@@ -31,8 +32,20 @@ function readStatuses(query, role) {
   return [status];
 }
 
+// Empty text means "no search". The text must be a single string of at most 100 characters.
+function readSearch(query) {
+  const { q } = query;
+  if (q === undefined) return undefined;
+  if (typeof q !== 'string' || q.length > maxSearchLength) {
+    throw new ValidationError('Invalid search text');
+  }
+  return q.trim() || undefined;
+}
+
 function readFilters(query) {
   const filters = {};
+  const search = readSearch(query);
+  if (search !== undefined) filters.search = search;
   for (const [name, allowedValues] of Object.entries(allowedFilters)) {
     const value = readFilter(query, name, allowedValues);
     if (value !== undefined) filters[storedField[name]] = value;

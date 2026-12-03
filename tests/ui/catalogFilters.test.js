@@ -193,11 +193,29 @@ describe('catalog filters in the URL', () => {
     expect(fetchApi).toHaveBeenCalledWith('/api/books');
   });
 
-  it('does not pass anything but the filters on to the API', async () => {
+  it('does not pass anything but the search text and the filters on to the API', async () => {
     const fetchApi = api();
     await openCatalog(fetchApi, '?q=skov&genre=Krimi&other=x');
 
-    expect(Object.fromEntries(booksUrl(fetchApi).searchParams)).toEqual({ genre: 'Krimi' });
+    expect(Object.fromEntries(booksUrl(fetchApi).searchParams)).toEqual({
+      q: 'skov',
+      genre: 'Krimi',
+    });
+  });
+
+  it('asks the API for a search text on its own', async () => {
+    const fetchApi = api();
+    await openCatalog(fetchApi, '?q=skov');
+
+    expect(Object.fromEntries(booksUrl(fetchApi).searchParams)).toEqual({ q: 'skov' });
+  });
+
+  it('says that no book matches when a search finds nothing', async () => {
+    const { screen } = await openCatalog(api({ books: [] }), '?q=zzzz');
+
+    const noMatch = screen.getByText('Ingen bøger matcher filtrene.');
+    await vi.waitFor(() => expect(noMatch.hidden).toBe(false));
+    expect(screen.getByText('Ingen bøger i kataloget endnu.').hidden).toBe(true);
   });
 
   it('goes to the URL with the chosen filter when a radio button is selected', async () => {
@@ -229,6 +247,38 @@ describe('catalog filters in the URL', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Alle genrer' }));
 
     expect(navigateTo).toHaveBeenCalledWith('/?status=available');
+  });
+});
+
+describe('header search and filters', () => {
+  function submittedFields(screen) {
+    const form = screen.getByRole('search', { name: 'Søg i kataloget' });
+    const searchBox = within(form).getByRole('searchbox');
+    searchBox.value = 'skov';
+    return Object.fromEntries(new page.window.FormData(form));
+  }
+
+  it('sends the chosen filters along with the search text', async () => {
+    const { screen } = await openCatalog(api(), '?genre=Krimi&bookType=fiction&status=available');
+
+    expect(submittedFields(screen)).toEqual({
+      q: 'skov',
+      genre: 'Krimi',
+      bookType: 'fiction',
+      status: 'available',
+    });
+  });
+
+  it('sends only the search text when no filter is chosen', async () => {
+    const { screen } = await openCatalog(api());
+
+    expect(submittedFields(screen)).toEqual({ q: 'skov' });
+  });
+
+  it('does not send the old search text as a hidden field', async () => {
+    const { screen } = await openCatalog(api(), '?q=gammel&genre=Krimi');
+
+    expect(submittedFields(screen)).toEqual({ q: 'skov', genre: 'Krimi' });
   });
 });
 

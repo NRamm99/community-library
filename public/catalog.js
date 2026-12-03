@@ -2,6 +2,7 @@
 
 const statusTexts = { available: 'Ledig', on_loan: 'Udlånt', needs_reshelving: 'Afventer hylde' };
 const filterNames = ['genre', 'ageGroup', 'bookType', 'status'];
+const apiParams = ['q', ...filterNames];
 
 const list = document.querySelector('#book-list');
 const emptyMessage = document.querySelector('#catalog-empty');
@@ -15,14 +16,28 @@ function goTo(url) {
   (window.navigateTo ?? ((target) => window.location.assign(target)))(url);
 }
 
-// Only the four filters go to the API. The server checks their values.
+// Only the search text and the four filters go to the API. The server checks their values.
 function filtersFromUrl() {
   const pageParams = new URLSearchParams(window.location.search);
   const filters = new URLSearchParams();
-  for (const name of filterNames) {
+  for (const name of apiParams) {
     if (pageParams.get(name)) filters.set(name, pageParams.get(name));
   }
   return filters;
+}
+
+// The header search form only has the search box, so the chosen filters are added as
+// hidden fields. That way a new search keeps them.
+function keepFiltersInSearch(filters) {
+  const searchForm = document.querySelector('.site-search');
+  for (const name of filterNames) {
+    if (!filters.has(name)) continue;
+    const field = document.createElement('input');
+    field.type = 'hidden';
+    field.name = name;
+    field.value = filters.get(name);
+    searchForm.append(field);
+  }
 }
 
 function selectFilters(filters) {
@@ -120,6 +135,7 @@ async function getRole() {
 async function showCatalog() {
   const filters = filtersFromUrl();
   selectFilters(filters);
+  keepFiltersInSearch(filters);
   const [books, role] = await Promise.all([getBooks(filters), getRole()]);
   missingOption.hidden = role !== 'volunteer' && role !== 'admin';
 
