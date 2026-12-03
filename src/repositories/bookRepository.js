@@ -27,8 +27,15 @@ export async function findAll() {
   return withShelf(Book.find());
 }
 
-export async function findByStatuses(statuses) {
-  return Book.find({ status: { $in: statuses } })
+// The service has already checked the filters against the allowed values. Only plain
+// strings are used here, so an object such as { $ne: null } can never become part of a query.
+export async function findByStatuses(statuses, { genre, ageGroup, type } = {}) {
+  const filter = { status: { $in: statuses } };
+  for (const [field, value] of Object.entries({ genre, ageGroup, type })) {
+    if (typeof value === 'string') filter[field] = value;
+  }
+
+  return Book.find(filter)
     .select('title author coverUrl status shelfId')
     .populate('shelf', 'code genre')
     .lean();

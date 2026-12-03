@@ -1,10 +1,57 @@
-/* global document */
+/* global document, window */
 
 const statusTexts = { available: 'Ledig', on_loan: 'Udlånt', needs_reshelving: 'Afventer hylde' };
+const filterNames = ['genre', 'ageGroup', 'bookType', 'status'];
 
 const list = document.querySelector('#book-list');
 const emptyMessage = document.querySelector('#catalog-empty');
+const noMatchMessage = document.querySelector('#catalog-no-match');
 const errorMessage = document.querySelector('#catalog-error');
+const filterForm = document.querySelector('#filter-form');
+const missingOption = document.querySelector('#filter-missing');
+
+// Tests replace window.navigateTo because jsdom cannot navigate.
+function goTo(url) {
+  (window.navigateTo ?? ((target) => window.location.assign(target)))(url);
+}
+
+// Only the four filters go to the API. The server checks their values.
+function filtersFromUrl() {
+  const pageParams = new URLSearchParams(window.location.search);
+  const filters = new URLSearchParams();
+  for (const name of filterNames) {
+    if (pageParams.get(name)) filters.set(name, pageParams.get(name));
+  }
+  return filters;
+}
+
+function selectFilters(filters) {
+  for (const [name, value] of filters) {
+    const radios = [...filterForm.querySelectorAll(`input[name="${name}"]`)];
+    const selected = radios.find((radio) => radio.value === value);
+    if (selected) selected.checked = true;
+  }
+}
+
+// A toggle button in each legend shows or hides that group's options.
+for (const toggle of filterForm.querySelectorAll('.filter-toggle')) {
+  toggle.addEventListener('click', () => {
+    const expanded = toggle.getAttribute('aria-expanded') === 'true';
+    toggle.setAttribute('aria-expanded', String(!expanded));
+    toggle.closest('fieldset').querySelector('.filter-options').hidden = expanded;
+  });
+}
+
+filterForm.addEventListener('change', ({ target }) => {
+  const params = new URLSearchParams(window.location.search);
+  if (target.value) {
+    params.set(target.name, target.value);
+  } else {
+    params.delete(target.name);
+  }
+  const query = params.toString();
+  goTo(query ? `/?${query}` : '/');
+});
 
 // The API sends the same status to everyone. Only the wording depends on the role.
 function statusText({ status, shelf }, role) {
@@ -48,9 +95,10 @@ function bookCard(book, role) {
   return card;
 }
 
-async function getBooks() {
+async function getBooks(filters) {
+  const query = filters.toString();
   try {
-    const response = await fetch('/api/books');
+    const response = await fetch(query ? `/api/books?${query}` : '/api/books');
     if (!response.ok) return null;
     const books = await response.json();
     return Array.isArray(books) ? books : null;
@@ -70,12 +118,15 @@ async function getRole() {
 }
 
 async function showCatalog() {
-  const [books, role] = await Promise.all([getBooks(), getRole()]);
+  const filters = filtersFromUrl();
+  selectFilters(filters);
+  const [books, role] = await Promise.all([getBooks(filters), getRole()]);
+  missingOption.hidden = role !== 'volunteer' && role !== 'admin';
 
   if (books === null) {
     errorMessage.hidden = false;
   } else if (books.length === 0) {
-    emptyMessage.hidden = false;
+    (filters.size > 0 ? noMatchMessage : emptyMessage).hidden = false;
   } else {
     list.replaceChildren(...books.map((book) => bookCard(book, role)));
     list.hidden = false;

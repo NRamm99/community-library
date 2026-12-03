@@ -28,5 +28,5 @@ it('lists the visible statuses and exposes only catalog fields', async () => {
       shelf: null,
     })),
   );
-  expect(findByStatuses).toHaveBeenCalledWith(statuses);
+  expect(findByStatuses).toHaveBeenCalledWith(statuses, {});
 });

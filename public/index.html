@@ -53,11 +53,63 @@
     </header>
     <main class="container catalog">
       <h2>Bogkatalog</h2>
-      <p id="catalog-error" class="catalog-message" role="alert" hidden>
-        Kunne ikke hente kataloget. Prøv igen senere.
-      </p>
-      <p id="catalog-empty" class="catalog-message" hidden>Ingen bøger i kataloget endnu.</p>
-      <ul id="book-list" class="book-list" hidden></ul>
+      <div class="catalog-layout">
+        <form id="filter-form" class="filters" aria-label="Filtre">
+          <h3>Filtre</h3>
+          <fieldset>
+            <legend>
+              <button type="button" class="filter-toggle" aria-expanded="true">Genre</button>
+            </legend>
+            <div class="filter-options">
+              <label><input type="radio" name="genre" value="" checked /> Alle genrer</label>
+              <label><input type="radio" name="genre" value="Billedbog" /> Billedbog</label>
+              <label><input type="radio" name="genre" value="Krimi" /> Krimi</label>
+              <label><input type="radio" name="genre" value="Mad" /> Mad</label>
+              <label><input type="radio" name="genre" value="Natur" /> Natur</label>
+              <label><input type="radio" name="genre" value="Roman" /> Roman</label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>
+              <button type="button" class="filter-toggle" aria-expanded="true">Aldersgruppe</button>
+            </legend>
+            <div class="filter-options">
+              <label>
+                <input type="radio" name="ageGroup" value="" checked /> Alle aldersgrupper
+              </label>
+              <label><input type="radio" name="ageGroup" value="Børn" /> Børn</label>
+              <label><input type="radio" name="ageGroup" value="Unge" /> Unge</label>
+              <label><input type="radio" name="ageGroup" value="Voksne" /> Voksne</label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>
+              <button type="button" class="filter-toggle" aria-expanded="true">
+                Tilgængelighed
+              </button>
+            </legend>
+            <div class="filter-options">
+              <label><input type="radio" name="status" value="" checked /> Alle statuser</label>
+              <label><input type="radio" name="status" value="available" /> Ledig</label>
+              <label><input type="radio" name="status" value="on_loan" /> Udlånt</label>
+              <label>
+                <input type="radio" name="status" value="needs_reshelving" /> Afventer hylde
+              </label>
+              <label id="filter-missing" hidden>
+                <input type="radio" name="status" value="reported_missing" /> Eftersøges
+              </label>
+            </div>
+          </fieldset>
+        </form>
+        <div class="catalog-results">
+          <p id="catalog-error" class="catalog-message" role="alert" hidden>
+            Kunne ikke hente kataloget. Prøv igen senere.
+          </p>
+          <p id="catalog-empty" class="catalog-message" hidden>Ingen bøger i kataloget endnu.</p>
+          <p id="catalog-no-match" class="catalog-message" hidden>Ingen bøger matcher filtrene.</p>
+          <ul id="book-list" class="book-list" hidden></ul>
+        </div>
+      </div>
     </main>
   </body>
 </html>

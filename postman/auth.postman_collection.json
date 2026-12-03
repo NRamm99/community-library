@@ -560,6 +560,63 @@
           ]
         },
         {
+          "name": "List books filtered by genre and availability",
+          "description": "Filters can be combined. Allowed values: genre Billedbog, Krimi, Mad, Natur or Roman; ageGroup Børn, Unge or Voksne; bookType fiction or nonfiction; status available, on_loan or needs_reshelving (reported_missing is for volunteers and admins only).",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/books?genre=Krimi&status=available"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Shows only available books', () => pm.response.json().forEach(book => pm.expect(book.status).to.eql('available')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List books with an unknown filter value",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/books?genre=Fantasy"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Returns an error message', () => pm.expect(pm.response.json().error).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List books filtered on the lost status",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/books?status=lost"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 400 for every role', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "List books without a session",
           "protocolProfileBehavior": {
             "disableCookies": true
