@@ -1,0 +1,152 @@
+{
+  "info": {
+    "name": "Community Library Book Lookup API",
+    "description": "Run in order against a local test instance with internet access, because these requests reach the real Open Library. Set memberEmail and memberPassword for any account (user, volunteer or admin). Enable the cookie jar so the login session is reused.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "memberEmail", "value": "" },
+    { "key": "memberPassword", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Look up a book without login",
+      "protocolProfileBehavior": { "disableCookies": true },
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/book-lookup?q=hobbit"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.test('Requires authentication', () => pm.response.to.have.status(401));"]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Log in as a member",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/login",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{{loginBody}}",
+          "options": { "raw": { "language": "json" } }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set('loginBody', JSON.stringify({",
+              "  email: pm.variables.get('memberEmail'),",
+              "  password: pm.variables.get('memberPassword')",
+              "}));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.test('Returns a session', () => pm.response.to.have.status(200));"]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Look up a book that exists",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/book-lookup?q=hobbit"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns at most 10 books in our own format', () => {",
+              "  pm.response.to.have.status(200);",
+              "  const books = pm.response.json();",
+              "  pm.expect(books).to.be.an('array');",
+              "  pm.expect(books.length).to.be.within(1, 10);",
+              "  books.forEach((book) => {",
+              "    pm.expect(book).to.have.all.keys('title', 'author', 'publicationYear', 'coverUrl');",
+              "    pm.expect(book.title).to.be.a('string');",
+              "  });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Look up a book that does not exist",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/book-lookup?q=zqxjkvwpfhgbnmtrylsd"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns an empty list', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json()).to.eql([]);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Look up with a query that is too short",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/book-lookup?q=a"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Rejects the query with 400', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.be.a('string');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Look up without a query",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/book-lookup"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Rejects the missing query with 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
