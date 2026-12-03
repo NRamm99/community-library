@@ -6,6 +6,7 @@
     <title>Bogreolen</title>
     <link rel="stylesheet" href="/styles.css" />
     <script src="/navigation.js" defer></script>
+    <script src="/catalog.js" defer></script>
   </head>
   <body>
     <header class="site-header">
@@ -50,6 +51,13 @@
         </div>
       </div>
     </header>
-    <main class="container"></main>
+    <main class="container catalog">
+      <h2>Bogkatalog</h2>
+      <p id="catalog-error" class="catalog-message" role="alert" hidden>
+        Kunne ikke hente kataloget. Prøv igen senere.
+      </p>
+      <p id="catalog-empty" class="catalog-message" hidden>Ingen bøger i kataloget endnu.</p>
+      <ul id="book-list" class="book-list" hidden></ul>
+    </main>
   </body>
 </html>

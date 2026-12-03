@@ -530,7 +530,30 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Includes only catalog fields and visible statuses', () => pm.response.json().forEach(book => { pm.expect(book).to.have.all.keys('id', 'title', 'author', 'coverUrl', 'status'); pm.expect(book.status).to.be.oneOf(['available', 'on_loan', 'needs_reshelving', 'reported_missing']); }));"
+                  "pm.test('Includes only catalog fields and visible statuses', () => pm.response.json().forEach(book => { pm.expect(book).to.have.all.keys('id', 'title', 'author', 'coverUrl', 'status', 'shelf'); pm.expect(book.status).to.be.oneOf(['available', 'on_loan', 'needs_reshelving', 'reported_missing']); }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List books with mixed statuses",
+          "description": "Seed one book in every status first (available on a shelf, on_loan, needs_reshelving, reported_missing and lost). The catalog must keep the stored status, leave out the lost book and say nothing about a borrower.",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/books"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const books = pm.response.json();",
+                  "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Sends only visible statuses and never lost', () => books.forEach(book => pm.expect(book.status).to.be.oneOf(['available', 'on_loan', 'needs_reshelving', 'reported_missing'])));",
+                  "pm.test('Sends the shelf as a code and genre or null', () => books.forEach(book => { if (book.shelf !== null) pm.expect(book.shelf).to.have.all.keys('code', 'genre'); }));",
+                  "pm.test('Sends nothing about a borrower', () => books.forEach(book => pm.expect(book).to.have.all.keys('id', 'title', 'author', 'coverUrl', 'status', 'shelf')));"
                 ]
               }
             }
