@@ -53,6 +53,11 @@ async function statusOf(screen, title) {
   return heading.closest('li').querySelector('.book-status').textContent;
 }
 
+async function shelfOf(screen, title) {
+  const heading = await screen.findByRole('heading', { name: title });
+  return heading.closest('li').querySelector('.book-shelf')?.textContent ?? null;
+}
+
 afterEach(() => page?.window.close());
 
 describe('catalog status', () => {
@@ -104,14 +109,37 @@ describe('catalog status', () => {
     },
   );
 
-  it('shows the shelf only for an available book', async () => {
+  it('shows the shelf as Hylde <kode> – <genre> for available and loaned books', async () => {
     const shelf = { code: 'B01', genre: 'Natur og fagbøger' };
     const screen = await openCatalog(
       api({
         books: booksResponse([
           book('On the shelf', 'available', { shelf }),
-          book('No shelf', 'available'),
           book('Borrowed', 'on_loan', { shelf }),
+        ]),
+        me: meResponse('user'),
+      }),
+    );
+
+    expect(await statusOf(screen, 'On the shelf')).toBe('Ledig');
+    expect(await shelfOf(screen, 'On the shelf')).toBe('Hylde B01 – Natur og fagbøger');
+    expect(await statusOf(screen, 'Borrowed')).toBe('Udlånt');
+    expect(await shelfOf(screen, 'Borrowed')).toBe('Hylde B01 – Natur og fagbøger');
+  });
+
+  it('shows Ingen hyldeplads registreret for an available book without a shelf', async () => {
+    const screen = await openCatalog(
+      api({ books: booksResponse([book('No shelf', 'available')]), me: meResponse('user') }),
+    );
+
+    expect(await shelfOf(screen, 'No shelf')).toBe('Ingen hyldeplads registreret');
+  });
+
+  it('does not show a shelf for needs_reshelving and reported_missing books', async () => {
+    const shelf = { code: 'B01', genre: 'Natur og fagbøger' };
+    const screen = await openCatalog(
+      api({
+        books: booksResponse([
           book('Reshelving', 'needs_reshelving', { shelf }),
           book('Missing', 'reported_missing', { shelf }),
         ]),
@@ -119,11 +147,8 @@ describe('catalog status', () => {
       }),
     );
 
-    expect(await statusOf(screen, 'On the shelf')).toBe('Ledig · Hylde B01');
-    expect(await statusOf(screen, 'No shelf')).toBe('Ledig');
-    expect(await statusOf(screen, 'Borrowed')).toBe('Udlånt');
-    expect(await statusOf(screen, 'Reshelving')).toBe('Afventer hylde');
-    expect(await statusOf(screen, 'Missing')).toBe('Ikke tilgængelig');
+    expect(await shelfOf(screen, 'Reshelving')).toBeNull();
+    expect(await shelfOf(screen, 'Missing')).toBeNull();
   });
 
   it('shows only the available books as ready to borrow', async () => {
