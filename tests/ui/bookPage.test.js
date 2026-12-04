@@ -1,4 +1,4 @@
-import { within } from '@testing-library/dom';
+import { fireEvent, within } from '@testing-library/dom';
 import { JSDOM } from 'jsdom';
 import request from 'supertest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -24,8 +24,15 @@ function fullBook(overrides = {}) {
   };
 }
 
-function api({ book = Response.json(fullBook()), me = Response.json({ role: 'user' }) } = {}) {
-  return vi.fn((url) => {
+function api({
+  book = Response.json(fullBook()),
+  me = Response.json({ role: 'user' }),
+  loan = Response.json({ error: 'No loan answer in this test' }, { status: 500 }),
+} = {}) {
+  return vi.fn((url, options) => {
+    if (url === `/api/books/${bookId}/loans` && options?.method === 'POST') {
+      return loan instanceof Error ? Promise.reject(loan) : Promise.resolve(loan);
+    }
     if (url === `/api/books/${bookId}`) return Promise.resolve(book);
     if (url === '/api/auth/me') return Promise.resolve(me);
     return Promise.reject(new Error(`Unexpected request to ${url}`));
@@ -186,6 +193,78 @@ describe('book page', () => {
     expect(screen.getByText('<b>fed</b>')).toBeTruthy();
     expect(page.window.document.querySelector('main b, main h2 img')).toBeNull();
     expect(page.window.hacked).toBeUndefined();
+  });
+});
+
+describe('borrowing from the book page', () => {
+  const availableBook = () => Response.json(fullBook({ status: 'available' }));
+  const loanCreated = () =>
+    Response.json(
+      {
+        id: 'loan-id',
+        bookId,
+        loanedAt: '2026-12-04T10:00:00.000Z',
+        returnedAt: null,
+        active: true,
+      },
+      { status: 201 },
+    );
+
+  it('shows a Lån bogen button for an available book', async () => {
+    const screen = await openBookPage(api({ book: availableBook() }));
+
+    expect(await screen.findByRole('button', { name: 'Lån bogen' })).toBeTruthy();
+  });
+
+  it.each(['on_loan', 'needs_reshelving', 'reported_missing'])(
+    'shows no Lån bogen button for a %s book',
+    async (status) => {
+      const screen = await openBookPage(api({ book: Response.json(fullBook({ status })) }));
+      await screen.findByRole('heading', { name: 'Havet imellem os' });
+
+      expect(screen.queryByRole('button', { name: 'Lån bogen' })).toBeNull();
+    },
+  );
+
+  it('borrows the book and shows it as loaned', async () => {
+    const fetchApi = api({ book: availableBook(), loan: loanCreated() });
+    const screen = await openBookPage(fetchApi);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Lån bogen' }));
+
+    expect(await screen.findByText('Du har lånt bogen.')).toBeTruthy();
+    expect(screen.getByText('Udlånt lige nu')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Lån bogen' })).toBeNull();
+    expect(fetchApi).toHaveBeenCalledWith(`/api/books/${bookId}/loans`, { method: 'POST' });
+  });
+
+  it('says the book is no longer available after a 409 and lets the member try again', async () => {
+    const screen = await openBookPage(
+      api({
+        book: availableBook(),
+        loan: Response.json({ error: 'Book is not available' }, { status: 409 }),
+      }),
+    );
+    const button = await screen.findByRole('button', { name: 'Lån bogen' });
+
+    fireEvent.click(button);
+
+    const message = await screen.findByText('Bogen er ikke ledig længere.');
+    expect(message.getAttribute('role')).toBe('alert');
+    expect(button.disabled).toBe(false);
+    expect(screen.getByText('Ledig')).toBeTruthy();
+  });
+
+  it.each([
+    ['a 500 answer', () => Response.json({ error: 'Internal server error' }, { status: 500 })],
+    ['a failed request', () => new Error('Network unavailable')],
+  ])('shows a general error after %s', async (_case, answer) => {
+    const screen = await openBookPage(api({ book: availableBook(), loan: answer() }));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Lån bogen' }));
+
+    const message = await screen.findByText('Kunne ikke låne bogen. Prøv igen senere.');
+    expect(message.getAttribute('role')).toBe('alert');
   });
 });
 

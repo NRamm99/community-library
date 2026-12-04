@@ -52,7 +52,49 @@ function statusBox(book, role) {
   if (statusesWithShelf.includes(book.status)) {
     box.append(textElement('p', 'book-shelf', shelfText(book.shelf)));
   }
+  if (book.status === 'available') box.append(...borrowControls(book, role, box));
   return box;
+}
+
+function borrowControls(book, role, box) {
+  const button = textElement('button', 'borrow-button', 'Lån bogen');
+  button.type = 'button';
+  const message = textElement('p', 'borrow-error', '');
+  message.setAttribute('role', 'alert');
+  message.hidden = true;
+
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    message.hidden = true;
+    const error = await borrowBook(book.id);
+    if (!error) return showBorrowed(book, role, box);
+    message.textContent = error;
+    message.hidden = false;
+    button.disabled = false;
+  });
+  return [button, message];
+}
+
+// Returns an error text for the member, or null when the book was borrowed.
+async function borrowBook(bookId) {
+  try {
+    const response = await fetch(`/api/books/${encodeURIComponent(bookId)}/loans`, {
+      method: 'POST',
+    });
+    if (response.ok) return null;
+    if (response.status === 409) return 'Bogen er ikke ledig længere.';
+  } catch {
+    // A failed request gets the same general text as a server error.
+  }
+  return 'Kunne ikke låne bogen. Prøv igen senere.';
+}
+
+function showBorrowed(book, role, box) {
+  const loanedBox = statusBox({ ...book, status: 'on_loan' }, role);
+  const confirmation = textElement('p', 'borrow-confirmation', 'Du har lånt bogen.');
+  confirmation.setAttribute('role', 'status');
+  loanedBox.append(confirmation);
+  box.replaceWith(loanedBox);
 }
 
 function factsTable(book) {

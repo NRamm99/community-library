@@ -23,6 +23,16 @@ npm run dev
 
 Tjek at serveren kører: `GET http://localhost:3000/api/health`
 
+### Lokal database i Docker
+
+Udlån (`POST /api/books/:bookId/loans`) bruger en transaktion, og MongoDB tillader kun transaktioner på et replica set. Kør derfor udviklingsdatabasen i Docker, hvor den starter som replica set af sig selv:
+
+```bash
+docker compose -f compose.dev.yaml up -d --wait
+```
+
+Sæt `MONGODB_URI=mongodb://127.0.0.1:27019/community-library?replicaSet=library-dev&directConnection=true` i `.env`. Data gemmes i et Docker-volume og overlever genstart. Stop databasen med `docker compose -f compose.dev.yaml down`. Tilføj `-v` for at slette alle data og starte forfra.
+
 ## Standardhylder
 
 Ved opstart tilføjer serveren de seks hylder med fast kode og genre fra mockupperne. Hyldekoden identificerer hylden, så genstart genbruger de hylder, der allerede findes.

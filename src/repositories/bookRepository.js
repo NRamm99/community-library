@@ -27,6 +27,16 @@ export async function findById(id) {
   return withShelf(Book.findById(id));
 }
 
+// Only an available book is changed, so a book that is already on loan stays untouched.
+export async function markOnLoan(id, { session } = {}) {
+  if (!mongoose.isObjectIdOrHexString(id)) throw new ValidationError('Invalid book id');
+  return Book.findOneAndUpdate(
+    { _id: id, status: 'available' },
+    { $set: { status: 'on_loan' } },
+    { session, returnDocument: 'after' },
+  ).lean();
+}
+
 export async function findAll() {
   return withShelf(Book.find());
 }

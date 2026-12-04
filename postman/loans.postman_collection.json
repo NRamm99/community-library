@@ -1,0 +1,157 @@
+{
+  "info": {
+    "name": "Community Library Loans API",
+    "description": "Run in order against a local test instance with MongoDB running as a replica set. Set memberEmail and memberPassword for a test account. Set bookId to the ID of an available test book. The run lends that book, so reset its status to available before running again.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "memberEmail", "value": "" },
+    { "key": "memberPassword", "value": "" },
+    { "key": "bookId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Borrow a book without login",
+      "protocolProfileBehavior": { "disableCookies": true },
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/books/{{bookId}}/loans"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.test('Requires authentication', () => pm.response.to.have.status(401));"]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Log in as member",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/login",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{{loginBody}}",
+          "options": { "raw": { "language": "json" } }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set('loginBody', JSON.stringify({",
+              "  email: pm.variables.get('memberEmail'),",
+              "  password: pm.variables.get('memberPassword')",
+              "}));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.test('Returns a session', () => pm.response.to.have.status(200));"]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Borrow a book with an invalid id",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/books/not-an-id/loans"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Rejects the id', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json()).to.eql({ error: 'Invalid book id' });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Borrow the available test book",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/books/{{bookId}}/loans"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns the new loan without the borrower', () => {",
+              "  pm.response.to.have.status(201);",
+              "  const loan = pm.response.json();",
+              "  pm.expect(loan.bookId).to.eql(pm.variables.get('bookId'));",
+              "  pm.expect(loan.loanedAt).to.be.a('string');",
+              "  pm.expect(loan.returnedAt).to.eql(null);",
+              "  pm.expect(loan.active).to.eql(true);",
+              "  pm.expect(loan).to.not.have.property('borrower');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Borrow the same book again",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/books/{{bookId}}/loans"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns a conflict', () => {",
+              "  pm.response.to.have.status(409);",
+              "  pm.expect(pm.response.json()).to.eql({ error: 'Book is not available' });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Show the borrowed book",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/books/{{bookId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Shows the book as on loan without the borrower', () => {",
+              "  pm.response.to.have.status(200);",
+              "  const book = pm.response.json();",
+              "  pm.expect(book.status).to.eql('on_loan');",
+              "  pm.expect(book).to.not.have.property('borrower');",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -298,6 +298,34 @@ body {
   font-weight: 650;
 }
 
+.borrow-button {
+  min-height: 48px;
+  margin-top: 16px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--color-primary);
+  color: #ffffff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.borrow-button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.borrow-error,
+.borrow-confirmation {
+  margin: 12px 0 0;
+  font-weight: 650;
+}
+
+.borrow-error {
+  color: #9b1c1c;
+}
+
 .book-description {
   margin: 0 0 24px;
   font-size: 1.125rem;
