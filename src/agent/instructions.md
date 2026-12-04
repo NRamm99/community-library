@@ -16,6 +16,7 @@ Code review · Domæne
 | Runtime         | Node.js >= 20 + Express 5, JavaScript med ES modules (`import`/`export`)                                                             |
 | Arkitektur      | Lagdelt: routes → middleware → controllers → services → repositories (MongoDB) / clients (eksternt API)                              |
 | Database        | MongoDB med Mongoose. Forbindelsen oprettes i `src/config/db.js`                                                                     |
+| Lokal database  | MongoDB 8.0 som replica set i Docker: `compose.dev.yaml` (udvikling), `compose.test.yaml` (tests). Transaktioner kræver replica set  |
 | Testværktøjer   | Vitest (unit), Vitest + Supertest (integration), Postman (manuelle tests + collection-tests). Tests ligger i `tests/`                |
 | Ekstern service | Open Library (https://openlibrary.org/developers/api), som kaldes med `fetch` fra `src/clients/openLibraryClient.js`                 |
 | Login           | Session-baseret login                                                                                                                |
