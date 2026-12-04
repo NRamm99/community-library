@@ -1,0 +1,36 @@
+{
+  "numFound": 708,
+  "start": 0,
+  "numFoundExact": true,
+  "docs": [
+    {
+      "author_name": [
+        "J.R.R. Tolkien"
+      ],
+      "cover_i": 14627509,
+      "first_publish_year": 1937,
+      "key": "/works/OL27482W",
+      "title": "The Hobbit"
+    },
+    {
+      "author_name": [
+        "Charles Dixon",
+        "Sean Deming",
+        "J.R.R. Tolkien"
+      ],
+      "cover_i": 8406766,
+      "first_publish_year": 1990,
+      "key": "/works/OL219602W",
+      "title": "The Hobbit"
+    },
+    {
+      "author_name": [
+        "J.R.R. Tolkien"
+      ],
+      "cover_i": 255844,
+      "first_publish_year": 1979,
+      "key": "/works/OL14926019W",
+      "title": "The Hobbit & The Lord of the Rings [collection/set]"
+    }
+  ]
+}

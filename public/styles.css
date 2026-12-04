@@ -242,6 +242,93 @@ body {
   letter-spacing: -0.04em;
 }
 
+/* Login page and the session controls in the header. */
+.login-header {
+  display: flex;
+  align-items: center;
+  min-height: 85px;
+}
+
+.login-page {
+  max-width: 420px;
+  padding-top: 48px;
+}
+
+.login-form {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.login-form h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.75rem;
+  letter-spacing: -0.03em;
+}
+
+.login-form label {
+  margin-top: 0.5rem;
+  font-weight: 650;
+}
+
+.login-form input {
+  min-height: 48px;
+  padding: 0 0.875rem;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  color: var(--color-text);
+  font: inherit;
+}
+
+.login-form button {
+  min-height: 48px;
+  margin-top: 1rem;
+  border: 0;
+  border-radius: 10px;
+  background: var(--color-primary);
+  color: #ffffff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.login-form button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.login-form :focus-visible,
+.member-navigation :focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+.form-error,
+#logout-error {
+  margin: 0;
+  color: #9b1c1c;
+  font-weight: 650;
+}
+
+.forgot-password {
+  justify-self: start;
+  color: var(--color-primary);
+}
+
+.member-navigation [hidden] {
+  display: none;
+}
+
+.member-navigation button {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 .administration {
   max-width: 1320px;
   padding-top: 32px;
@@ -252,6 +339,64 @@ body {
   font-size: clamp(2rem, 5vw, 2.5rem);
   letter-spacing: -0.04em;
   line-height: 1.15;
+}
+
+/* Members and roles on the administration page. */
+.members {
+  margin-top: 32px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+}
+
+.members h2 {
+  margin: 0;
+  padding: 20px 24px;
+  font-size: 1.75rem;
+  letter-spacing: -0.03em;
+}
+
+.members table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.members th,
+.members td {
+  padding: 14px 24px;
+  border-top: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.members th {
+  background: var(--color-navigation);
+  color: var(--color-navigation-text);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.member-name,
+.member-email {
+  display: block;
+}
+
+.member-name {
+  font-weight: 700;
+}
+
+.member-email {
+  color: var(--color-muted);
+}
+
+.members-message {
+  margin: 0;
+  padding: 16px 24px 24px;
+}
+
+.members-message[role='alert'] {
+  color: #9b1c1c;
+  font-weight: 650;
 }
 
 .administration-tabs {
