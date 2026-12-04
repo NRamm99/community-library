@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="da">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Donér en bog – Bogreolen</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="/navigation.js" defer></script>
+    <script src="/doner.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-content">
+        <h1 class="logo"><a href="/">Bogreolen</a></h1>
+        <form
+          class="site-search"
+          role="search"
+          aria-label="Søg i kataloget"
+          action="/"
+          method="get"
+        >
+          <input
+            id="catalog-search"
+            type="search"
+            name="q"
+            aria-label="Søg efter titel, forfatter eller emne"
+            placeholder="Søg efter titel, forfatter eller emne"
+          />
+          <button type="submit" aria-label="Søg">
+            <span class="search-icon" aria-hidden="true"></span>
+          </button>
+        </form>
+        <nav class="member-navigation" aria-label="Medlemsfunktioner">
+          <a href="/doner" aria-current="page">Donér en bog</a>
+          <a class="loans-link" href="/mine-laan">Mine lån</a>
+          <a data-session-link="login" href="/login" hidden>Log ind</a>
+          <button data-session-link="logout" type="button" hidden>Log ud</button>
+          <span id="logout-error" role="alert" hidden>Kunne ikke logge ud. Prøv igen.</span>
+        </nav>
+      </div>
+      <div class="navigation-bar">
+        <div class="container navigation-content">
+          <nav class="catalog-navigation" aria-label="Bogkategorier">
+            <a href="/">Alle bøger</a>
+            <a href="/?bookType=fiction">Skønlitteratur</a>
+            <a href="/?bookType=nonfiction">Faglitteratur</a>
+            <a href="/?ageGroup=B%C3%B8rn">Børnebøger</a>
+            <a href="/?ageGroup=Unge">Ungdomsbøger</a>
+          </nav>
+          <nav class="staff-navigation" aria-label="Frivillig og administration" hidden>
+            <a href="/frivillig" data-role-link="volunteer" hidden>Frivillig</a>
+            <a href="/api/admin/administration" data-role-link="admin" hidden>Administration</a>
+          </nav>
+        </div>
+      </div>
+    </header>
+    <main class="container donation-page">
+      <h2>Donér en bog</h2>
+      <p class="donation-lead">Bogen får en hyldeplads, hvis en administrator godkender den.</p>
+
+      <p id="donation-sent" class="donation-sent" role="status" hidden>Sendt til godkendelse</p>
+
+      <section class="donation-add" aria-labelledby="donation-add-heading">
+        <h3 id="donation-add-heading">Kan du ikke finde den?</h3>
+        <button id="donation-add" type="button" class="secondary-button">Tilføj bog</button>
+      </section>
+
+      <form id="donation-form" class="donation-form" novalidate hidden>
+        <p id="donation-error" class="form-error" role="alert" hidden></p>
+        <div class="donation-grid">
+          <div class="donation-field">
+            <label for="donation-title">Titel</label>
+            <input id="donation-title" name="title" type="text" maxlength="200" />
+            <p id="donation-title-error" class="field-error" hidden></p>
+          </div>
+          <div class="donation-field">
+            <label for="donation-author">Forfatter</label>
+            <input id="donation-author" name="author" type="text" maxlength="200" />
+            <p id="donation-author-error" class="field-error" hidden></p>
+          </div>
+          <div class="donation-field">
+            <label for="donation-genre">Genre</label>
+            <select id="donation-genre" name="genre">
+              <option value="">Vælg genre</option>
+              <option value="Billedbog">Billedbog</option>
+              <option value="Krimi">Krimi</option>
+              <option value="Mad">Mad</option>
+              <option value="Natur">Natur</option>
+              <option value="Roman">Roman</option>
+            </select>
+            <p id="donation-genre-error" class="field-error" hidden></p>
+          </div>
+          <div class="donation-field">
+            <label for="donation-age-group">Aldersgruppe</label>
+            <select id="donation-age-group" name="ageGroup">
+              <option value="">Vælg aldersgruppe</option>
+              <option value="Børn">Børn</option>
+              <option value="Unge">Unge</option>
+              <option value="Voksne">Voksne</option>
+            </select>
+            <p id="donation-age-group-error" class="field-error" hidden></p>
+          </div>
+          <div class="donation-field">
+            <label for="donation-type">Bogtype</label>
+            <select id="donation-type" name="type">
+              <option value="">Vælg bogtype</option>
+              <option value="fiction">Fiktion</option>
+              <option value="nonfiction">Fakta</option>
+            </select>
+            <p id="donation-type-error" class="field-error" hidden></p>
+          </div>
+          <div class="donation-field">
+            <label for="donation-year">
+              Udgivelsesår <span class="optional-tag">Valgfrit</span>
+            </label>
+            <input id="donation-year" name="publicationYear" type="number" min="1" step="1" />
+            <p id="donation-year-error" class="field-error" hidden></p>
+          </div>
+          <div class="donation-field donation-field-wide">
+            <label for="donation-description">
+              Beskrivelse <span class="optional-tag">Valgfri</span>
+            </label>
+            <textarea
+              id="donation-description"
+              name="description"
+              rows="5"
+              maxlength="2000"
+            ></textarea>
+          </div>
+          <div class="donation-field donation-field-wide">
+            <label for="donation-cover"> Forside <span class="optional-tag">Valgfri</span> </label>
+            <input
+              id="donation-cover"
+              name="coverUrl"
+              type="url"
+              maxlength="500"
+              placeholder="https://"
+            />
+            <p id="donation-cover-error" class="field-error" hidden></p>
+          </div>
+        </div>
+        <button type="submit" class="primary-button">Send til godkendelse</button>
+      </form>
+    </main>
+  </body>
+</html>

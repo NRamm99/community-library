@@ -1,16 +1,13 @@
 import { NotFoundError, ValidationError } from '../errors/index.js';
 import { findById, findByStatuses } from '../repositories/bookRepository.js';
+import { ageGroups, bookTypes, genres } from './bookOptions.js';
 
 const catalogStatuses = ['available', 'on_loan', 'needs_reshelving', 'reported_missing'];
 const staffRoles = ['volunteer', 'admin'];
 const maxSearchLength = 100;
 
 // The values a filter may have. A bookType filter is stored in the type field of a book.
-const allowedFilters = {
-  genre: ['Billedbog', 'Krimi', 'Mad', 'Natur', 'Roman'],
-  ageGroup: ['Børn', 'Unge', 'Voksne'],
-  bookType: ['fiction', 'nonfiction'],
-};
+const allowedFilters = { genre: genres, ageGroup: ageGroups, bookType: bookTypes };
 const storedField = { genre: 'genre', ageGroup: 'ageGroup', bookType: 'type' };
 
 // An empty value means "no filter". Anything else must be one of the allowed strings.

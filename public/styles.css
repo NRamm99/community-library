@@ -753,3 +753,149 @@ body {
     padding-block: 0.625rem;
   }
 }
+
+/* Donér en bog (docs/mockups/donation-formular.png) */
+.donation-page {
+  max-width: 880px;
+  padding-top: 40px;
+  padding-bottom: 64px;
+}
+
+.donation-page h2 {
+  margin: 0;
+  font-size: 2rem;
+  letter-spacing: -0.03em;
+}
+
+.donation-lead {
+  margin: 8px 0 24px;
+  color: var(--color-muted);
+}
+
+.donation-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.donation-add h3 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.donation-sent {
+  margin: 0 0 24px;
+  padding: 16px 20px;
+  border-radius: 12px;
+  background: var(--color-navigation);
+  font-weight: 700;
+}
+
+.donation-form {
+  display: grid;
+  gap: 24px;
+  padding: 28px;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-header);
+}
+
+.donation-form[hidden] {
+  display: none;
+}
+
+.donation-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 24px;
+}
+
+.donation-field {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+
+.donation-field-wide {
+  grid-column: 1 / -1;
+}
+
+.donation-field label {
+  font-weight: 650;
+}
+
+.optional-tag {
+  margin-left: 6px;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.donation-field input,
+.donation-field select,
+.donation-field textarea {
+  min-height: 48px;
+  padding: 0 0.875rem;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-page);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.donation-field textarea {
+  padding: 0.75rem 0.875rem;
+  resize: vertical;
+}
+
+.donation-field [aria-invalid='true'] {
+  border-color: #9b1c1c;
+}
+
+.field-error {
+  margin: 0;
+  color: #9b1c1c;
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.primary-button,
+.secondary-button {
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.primary-button {
+  justify-self: start;
+  border: 0;
+  background: var(--color-primary);
+  color: #ffffff;
+}
+
+.primary-button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.secondary-button {
+  border: 1px solid var(--color-primary);
+  background: var(--color-page);
+  color: var(--color-primary);
+}
+
+.donation-page :focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+  .donation-grid {
+    grid-template-columns: 1fr;
+  }
+}
