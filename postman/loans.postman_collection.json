@@ -29,6 +29,28 @@
       ]
     },
     {
+      "name": "List my loans without login",
+      "protocolProfileBehavior": { "disableCookies": true },
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/me/loans"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Requires authentication', () => {",
+              "  pm.response.to.have.status(401);",
+              "  pm.expect(pm.response.json()).to.eql({ error: 'Authentication required' });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "Log in as member",
       "request": {
         "method": "POST",
@@ -125,6 +147,31 @@
               "  pm.response.to.have.status(409);",
               "  pm.expect(pm.response.json()).to.eql({ error: 'Book is not available' });",
               "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List my loans",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/me/loans"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+              "pm.test('Lists the borrowed book without the borrower', () => {",
+              "  const loans = pm.response.json();",
+              "  const loan = loans.find(({ bookId }) => bookId === pm.variables.get('bookId'));",
+              "  pm.expect(loan).to.have.all.keys('id', 'bookId', 'title', 'author', 'coverUrl', 'loanedAt', 'shelf');",
+              "  loans.forEach((item) => pm.expect(item).to.not.have.property('borrower'));",
+              "});",
+              "pm.test('Prevents caching', () => pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store'));"
             ]
           }
         }

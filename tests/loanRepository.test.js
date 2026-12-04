@@ -8,6 +8,7 @@ import {
   prepareLoans,
   withTransaction,
 } from '../src/repositories/loanRepository.js';
+import { findByCode, seedShelves } from '../src/repositories/shelfRepository.js';
 import { useTestDatabase } from './helpers/testDatabase.js';
 
 describe('loanRepository', () => {
@@ -106,5 +107,30 @@ describe('loanRepository', () => {
       '2026-08-01T10:00:00.000Z',
       '2026-11-20T10:00:00.000Z',
     ]);
+  });
+
+  it('finds the cover and shelf of the books in active loans', async () => {
+    await prepareLoans();
+    await seedShelves([{ code: 'A03', genre: 'Romaner' }]);
+    const shelf = await findByCode('A03');
+    const borrower = new Types.ObjectId();
+    const book = await createBook({
+      title: 'Månen over Møllegade',
+      author: 'Sofie Holm',
+      genre: 'Roman',
+      type: 'fiction',
+      ageGroup: 'Voksne',
+      status: 'on_loan',
+      coverUrl: 'https://covers.example.test/maanen.jpg',
+      shelfId: shelf._id,
+    });
+    await create({ book: book._id, borrower });
+
+    const [found] = await findActiveByBorrower(borrower);
+
+    expect(found.book).toMatchObject({
+      coverUrl: 'https://covers.example.test/maanen.jpg',
+      shelf: { code: 'A03', genre: 'Romaner' },
+    });
   });
 });

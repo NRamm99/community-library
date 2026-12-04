@@ -8,6 +8,7 @@ import bookLookupRoutes from './routes/bookLookupRoutes.js';
 import bookRoutes from './routes/bookRoutes.js';
 import donationRoutes from './routes/donationRoutes.js';
 import health from './routes/health.js';
+import meRoutes from './routes/meRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
 import { notFound } from './middleware/notFound.js';
 import { errorHandler } from './middleware/errorHandler.js';
@@ -41,6 +42,7 @@ export function createApp({
     app.use('/api/book-lookup', bookLookupRoutes);
     app.use('/api/donations', donationRoutes);
     app.use('/api/admin', adminRoutes);
+    app.use('/api/me', meRoutes);
   }
   app.use(notFound);
   app.use(errorHandler);
