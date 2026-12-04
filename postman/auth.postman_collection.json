@@ -580,6 +580,46 @@
           ]
         },
         {
+          "name": "Search the catalog on title or author",
+          "description": "q finds books on part of the title or the author, ignoring upper and lower case. It can be combined with the filters. The text is matched as plain text, so characters such as .* are not patterns.",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/books?q=skov&genre=Natur"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Returns a list', () => pm.expect(pm.response.json()).to.be.an('array'));",
+                  "pm.test('Every book matches the search text', () => pm.response.json().forEach(book => pm.expect((book.title + ' ' + book.author).toLowerCase()).to.include('skov')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search the catalog with a too long search text",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/books?q=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Returns an error message', () => pm.expect(pm.response.json().error).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "List books with an unknown filter value",
           "request": {
             "method": "GET",

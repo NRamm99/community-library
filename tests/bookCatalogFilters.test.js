@@ -61,7 +61,7 @@ describe('listCatalogBooks filters', () => {
   });
 
   it('ignores query parameters that are not filters', async () => {
-    await listCatalogBooks({ query: { q: 'skov', unknown: 'x' }, role: 'user' });
+    await listCatalogBooks({ query: { unknown: 'x' }, role: 'user' });
 
     expect(findByStatuses).toHaveBeenCalledWith(visibleStatuses, {});
   });
