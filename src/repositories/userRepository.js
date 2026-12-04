@@ -83,6 +83,15 @@ export async function consumePasswordReset({ userId, tokenHash, now, passwordHas
   return result.matchedCount === 1;
 }
 
+// Sorted by name with Danish collation, so æ, ø and å come last. The password hash and
+// reset fields are never selected, and full documents keep the global admin's role correct.
+const nameCollation = { locale: 'da', strength: 2, caseFirst: 'off' };
+
+export async function findAll() {
+  const users = await User.find().collation(nameCollation).sort({ name: 1, _id: 1 });
+  return users.map(toUser);
+}
+
 export async function findGlobalAdmin() {
   return toUser(await User.findOne({ isGlobalAdmin: true }));
 }

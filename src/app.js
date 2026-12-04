@@ -4,6 +4,7 @@ import cors from 'cors';
 import { createSessionMiddleware } from './config/session.js';
 import adminRoutes from './routes/adminRoutes.js';
 import authRoutes, { createPasswordResetRouter } from './routes/authRoutes.js';
+import bookLookupRoutes from './routes/bookLookupRoutes.js';
 import bookRoutes from './routes/bookRoutes.js';
 import health from './routes/health.js';
 import notificationRoutes from './routes/notificationRoutes.js';
@@ -27,7 +28,7 @@ export function createApp({
 
   app.use(cors());
   app.use(express.json());
-  app.use(express.static(publicDir));
+  app.use(express.static(publicDir, { extensions: ['html'] }));
   app.use('/api/health', health);
   if (connection) {
     app.use(createSessionMiddleware(connection, sessionSecret, secureCookies));
@@ -36,6 +37,7 @@ export function createApp({
     const passwordReset = createPasswordResetService({ mailer, origin: passwordResetOrigin });
     app.use('/api/auth', createPasswordResetRouter(passwordReset));
     app.use('/api/books', bookRoutes);
+    app.use('/api/book-lookup', bookLookupRoutes);
     app.use('/api/admin', adminRoutes);
   }
   app.use(notFound);
