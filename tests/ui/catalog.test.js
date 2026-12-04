@@ -165,6 +165,19 @@ describe('catalog list', () => {
     expect(withoutCover.querySelector('img')).toBeNull();
   });
 
+  it('links the title of every book to its book page', async () => {
+    const screen = await openCatalog(
+      api({
+        books: booksResponse([book('Havet', 'available', { id: '65f0c0ffee0000000000abcd' })]),
+        me: meResponse('user'),
+      }),
+    );
+
+    const link = within(await screen.findByRole('heading', { name: 'Havet' })).getByRole('link');
+
+    expect(link.getAttribute('href')).toBe('/book.html?id=65f0c0ffee0000000000abcd');
+  });
+
   it('shows titles and authors as text, not as HTML', async () => {
     const title = '<img src=x onerror="window.hacked = true">';
     const screen = await openCatalog(

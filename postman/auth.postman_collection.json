@@ -580,6 +580,65 @@
           ]
         },
         {
+          "name": "Get the details of a book",
+          "description": "Set the bookId collection variable to the id of a book first (copy an id from a list request). A book without a year, description, cover or shelf returns null for those fields. A lost book returns 404 unless you are logged in as an admin.",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/books/{{bookId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const book = pm.response.json();",
+                  "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Returns the details and nothing about a borrower', () => pm.expect(book).to.have.all.keys('id', 'title', 'author', 'genre', 'type', 'ageGroup', 'publicationYear', 'description', 'coverUrl', 'status', 'shelf'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get a book that does not exist",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/books/65f0c0ffee0000000000abcd"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Returns an error message', () => pm.expect(pm.response.json().error).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get a book with an invalid id",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/books/not-an-id"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Returns an error message', () => pm.expect(pm.response.json().error).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Search the catalog on title or author",
           "description": "q finds books on part of the title or the author, ignoring upper and lower case. It can be combined with the filters. The text is matched as plain text, so characters such as .* are not patterns.",
           "request": {
@@ -838,6 +897,10 @@
     },
     {
       "key": "wrongPassword",
+      "value": ""
+    },
+    {
+      "key": "bookId",
       "value": ""
     },
     {

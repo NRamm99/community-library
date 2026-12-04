@@ -212,6 +212,126 @@ body {
   font-weight: 650;
 }
 
+.book-title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.book-title a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* The book page: cover on the left, details on the right. */
+.book-details {
+  padding-top: 32px;
+  padding-bottom: 48px;
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 24px;
+  color: var(--color-muted);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.back-link::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-bottom: 2px solid currentColor;
+  border-left: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.back-link:hover {
+  color: var(--color-primary);
+}
+
+.book-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 48px;
+  align-items: start;
+}
+
+.book-layout[hidden] {
+  display: none;
+}
+
+.book-layout .book-cover {
+  border-radius: 16px;
+}
+
+.book-layout .book-title {
+  margin: 0;
+  font-size: clamp(2rem, 5vw, 3.25rem);
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+
+.book-byline {
+  margin: 8px 0 24px;
+  color: var(--color-muted);
+  font-size: 1.25rem;
+}
+
+.book-status-box {
+  margin-bottom: 24px;
+  padding: 20px 24px;
+  border: 1px solid #e1ded4;
+  border-radius: 16px;
+  background: var(--color-header);
+}
+
+.book-status-box .book-status {
+  margin: 0;
+  font-size: 1.375rem;
+}
+
+.book-shelf {
+  margin: 8px 0 0;
+  color: var(--color-muted);
+  font-weight: 650;
+}
+
+.book-description {
+  margin: 0 0 24px;
+  font-size: 1.125rem;
+  line-height: 1.6;
+}
+
+.book-facts {
+  margin: 0;
+}
+
+.book-facts div {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) 2fr;
+  gap: 16px;
+  padding: 14px 0;
+  border-top: 1px solid #e1ded4;
+}
+
+.book-facts dt {
+  color: var(--color-muted);
+}
+
+.book-facts dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+@media (max-width: 48rem) {
+  .book-layout {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+}
+
 .site-header {
   background: var(--color-header);
 }
