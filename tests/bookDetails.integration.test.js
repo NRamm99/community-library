@@ -1,8 +1,9 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import request from 'supertest';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.js';
 import { Book } from '../src/models/book.js';
+import { Loan } from '../src/models/loan.js';
 import { create as createBook } from '../src/repositories/bookRepository.js';
 import { findByCode, seedShelves } from '../src/repositories/shelfRepository.js';
 import { create as createUser } from '../src/repositories/userRepository.js';
@@ -47,6 +48,46 @@ describe('GET /api/books/:bookId', () => {
     await seedShelves([{ code, genre }]);
     return findByCode(code);
   }
+
+  it.each([
+    [10, '2026-11-14T11:00:00.000Z', '2026-12-14T11:00:00.000Z', false],
+    [31, '2026-10-24T11:00:00.000Z', '2026-11-23T11:00:00.000Z', true],
+  ])(
+    'returns anonymous ping availability for a %s-day-old loan',
+    async (_age, date, availableFrom, canPing) => {
+      const agent = await signIn();
+      const borrower = await createUser({
+        email: `${randomUUID()}@example.test`,
+        passwordHash,
+        role: 'user',
+        name: 'Ping Test Borrower',
+      });
+      const book = await addBook({ status: 'on_loan' });
+      await Loan.create({ book: book._id, borrower: borrower._id, loanedAt: new Date(date) });
+      const before = await Loan.findOne({ book: book._id }).lean();
+      const bookBefore = await Book.findById(book._id).lean();
+
+      const now = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-11-24T11:00:00.000Z'));
+      let response;
+      try {
+        response = await agent.get(`/api/books/${book._id}`).expect(200);
+      } finally {
+        now.mockRestore();
+      }
+
+      expect(response.body).toMatchObject({
+        status: 'on_loan',
+        canPing,
+        pingAvailableFrom: availableFrom,
+      });
+      expect(response.body).not.toHaveProperty('borrower');
+      expect(response.text).not.toContain(borrower._id.toString());
+      expect(response.text).not.toContain(borrower.name);
+      expect(response.text).not.toContain(borrower.email);
+      expect(await Loan.findOne({ book: book._id }).lean()).toEqual(before);
+      expect(await Book.findById(book._id).lean()).toEqual(bookBefore);
+    },
+  );
 
   it('returns 200 and all details of a book', async () => {
     const agent = await signIn();

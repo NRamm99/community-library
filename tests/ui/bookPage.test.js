@@ -6,6 +6,8 @@ import app from '../../src/app.js';
 
 let page;
 const bookId = '65f0c0ffee0000000000abcd';
+const recentLoanText = 'Nyligt udlånt – du kan pinge låneren fra 4. december';
+const recentLoan = { canPing: false, pingAvailableFrom: '2026-12-03T23:30:00.000Z' };
 
 function fullBook(overrides = {}) {
   return {
@@ -108,6 +110,22 @@ describe('book page', () => {
 
     expect(await screen.findByText('Udlånt lige nu')).toBeTruthy();
     expect(screen.getByText('Hylde A02 – Romaner')).toBeTruthy();
+  });
+
+  it('shows the ping date in Danish before ping becomes available', async () => {
+    const screen = await openBookPage(api({ book: Response.json(fullBook(recentLoan)) }));
+
+    expect(await screen.findByText(recentLoanText)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Ping låneren' })).toBeNull();
+  });
+
+  it('shows the disabled Ping låneren button once the waiting period is over', async () => {
+    const book = Response.json(fullBook({ ...recentLoan, canPing: true }));
+    const screen = await openBookPage(api({ book }));
+
+    const button = await screen.findByRole('button', { name: 'Ping låneren' });
+    expect(button.disabled).toBe(true);
+    expect(screen.queryByText(recentLoanText)).toBeNull();
   });
 
   it.each([
@@ -236,6 +254,16 @@ describe('borrowing from the book page', () => {
     expect(screen.getByText('Udlånt lige nu')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Lån bogen' })).toBeNull();
     expect(fetchApi).toHaveBeenCalledWith(`/api/books/${bookId}/loans`, { method: 'POST' });
+  });
+
+  it('shows the ping date after refreshing the details of a newly borrowed book', async () => {
+    const fetchApi = api({ book: Response.json(fullBook(recentLoan)), loan: loanCreated() });
+    fetchApi.mockImplementationOnce(() => Promise.resolve(availableBook()));
+    const screen = await openBookPage(fetchApi);
+    fireEvent.click(await screen.findByRole('button', { name: 'Lån bogen' }));
+
+    expect(await screen.findByText(recentLoanText)).toBeTruthy();
+    expect(screen.getByText('Du har lånt bogen.')).toBeTruthy();
   });
 
   it('says the book is no longer available after a 409 and lets the member try again', async () => {

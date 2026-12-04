@@ -9,6 +9,11 @@ const statusTexts = {
 const typeTexts = { fiction: 'Fiktion', nonfiction: 'Fakta' };
 // The shelf is only shown while the book can be expected to stand there.
 const statusesWithShelf = ['available', 'on_loan'];
+const pingDateFormat = new Intl.DateTimeFormat('da-DK', {
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'Europe/Copenhagen',
+});
 
 const article = document.querySelector('#book');
 const errorMessage = document.querySelector('#book-error');
@@ -22,9 +27,15 @@ function textElement(tag, className, text) {
 }
 
 // The API sends the same status to everyone. Only the wording depends on the role.
-function statusText(status, role) {
+function statusText({ status, canPing, pingAvailableFrom }, role) {
   if (status === 'reported_missing') {
     return role === 'volunteer' || role === 'admin' ? 'Eftersøges' : 'Ikke tilgængelig';
+  }
+  if (status === 'on_loan' && canPing === false) {
+    const pingDate = Date.parse(pingAvailableFrom);
+    if (Number.isFinite(pingDate)) {
+      return `Nyligt udlånt – du kan pinge låneren fra ${pingDateFormat.format(pingDate)}`;
+    }
   }
   return statusTexts[status] ?? 'Ikke tilgængelig';
 }
@@ -48,11 +59,17 @@ function coverElement(coverUrl) {
 function statusBox(book, role) {
   const box = document.createElement('section');
   box.className = 'book-status-box';
-  box.append(textElement('h3', 'book-status', statusText(book.status, role)));
+  box.append(textElement('h3', 'book-status', statusText(book, role)));
   if (statusesWithShelf.includes(book.status)) {
     box.append(textElement('p', 'book-shelf', shelfText(book.shelf)));
   }
   if (book.status === 'available') box.append(...borrowControls(book, role, box));
+  if (book.status === 'on_loan' && book.canPing === true) {
+    const button = textElement('button', 'ping-button', 'Ping låneren');
+    button.type = 'button';
+    button.disabled = true;
+    box.append(button);
+  }
   return box;
 }
 
@@ -89,12 +106,18 @@ async function borrowBook(bookId) {
   return 'Kunne ikke låne bogen. Prøv igen senere.';
 }
 
-function showBorrowed(book, role, box) {
+async function showBorrowed(book, role, box) {
   const loanedBox = statusBox({ ...book, status: 'on_loan' }, role);
   const confirmation = textElement('p', 'borrow-confirmation', 'Du har lånt bogen.');
   confirmation.setAttribute('role', 'status');
   loanedBox.append(confirmation);
   box.replaceWith(loanedBox);
+
+  const refreshedBook = (await getBook(book.id))?.book;
+  if (refreshedBook?.status !== 'on_loan') return;
+  const refreshedBox = statusBox(refreshedBook, role);
+  refreshedBox.append(confirmation);
+  loanedBox.replaceWith(refreshedBox);
 }
 
 function factsTable(book) {

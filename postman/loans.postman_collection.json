@@ -142,10 +142,13 @@
           "script": {
             "type": "text/javascript",
             "exec": [
-              "pm.test('Shows the book as on loan without the borrower', () => {",
+              "pm.test('Shows the recent loan and the first ping date without the borrower', () => {",
               "  pm.response.to.have.status(200);",
               "  const book = pm.response.json();",
               "  pm.expect(book.status).to.eql('on_loan');",
+              "  pm.expect(book.canPing).to.eql(false);",
+              "  pm.expect(book.pingAvailableFrom).to.be.a('string');",
+              "  pm.expect(book.pingAvailableFrom).to.eql(new Date(book.pingAvailableFrom).toISOString());",
               "  pm.expect(book).to.not.have.property('borrower');",
               "});"
             ]
