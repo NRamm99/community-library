@@ -28,10 +28,35 @@
             <tr>
               <th scope="col">Medlem</th>
               <th scope="col">Rolle</th>
+              <th scope="col">Detaljer</th>
             </tr>
           </thead>
           <tbody></tbody>
         </table>
+      </section>
+      <section
+        id="member-details"
+        class="member-details"
+        aria-labelledby="member-details-heading"
+        hidden
+      >
+        <h2 id="member-details-heading" tabindex="-1">Medlemsdetaljer</h2>
+        <p id="member-details-error" class="members-message" role="alert" hidden>
+          Kunne ikke hente medlemmet. Prøv igen senere.
+        </p>
+        <div id="member-details-content" class="member-details-content" hidden>
+          <h3 id="member-details-name"></h3>
+          <dl>
+            <dt>E-mail</dt>
+            <dd id="member-details-email"></dd>
+            <dt>Rolle</dt>
+            <dd id="member-details-role"></dd>
+          </dl>
+          <a id="member-details-contact" class="contact-link">Kontakt</a>
+          <h3>Aktive lån</h3>
+          <p id="member-details-no-loans" hidden>Ingen aktive lån.</p>
+          <ul id="member-details-loans"></ul>
+        </div>
       </section>
     </main>
     <script src="/administration.js" defer></script>
