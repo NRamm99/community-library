@@ -852,7 +852,13 @@
                   "});",
                   "pm.test('Never includes a password hash', () => pm.expect(pm.response.text()).to.not.include('scrypt$'));",
                   "pm.test('Prevents caching', () => pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store'));",
-                  "if (pm.response.code === 200) pm.collectionVariables.set('memberId', pm.response.json()[0].id);"
+                  "if (pm.response.code === 200) {",
+                  "  const members = pm.response.json();",
+                  "  const ownEmail = (pm.variables.get('authEmail') ?? '').trim().toLowerCase();",
+                  "  const other = members.find((member) => member.email !== ownEmail) ?? members[0];",
+                  "  pm.collectionVariables.set('memberId', other.id);",
+                  "  pm.collectionVariables.set('memberRole', other.role);",
+                  "}"
                 ]
               }
             }
@@ -966,6 +972,151 @@
               }
             }
           ]
+        },
+        {
+          "name": "Change member role with an admin session",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/admin/users/{{memberId}}/role",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"role\": \"volunteer\" }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Returns the member with the new role', () => {",
+                  "  const member = pm.response.json();",
+                  "  pm.expect(member).to.have.all.keys('id', 'name', 'email', 'role');",
+                  "  pm.expect(member.id).to.eql(pm.collectionVariables.get('memberId'));",
+                  "  pm.expect(member.role).to.eql('volunteer');",
+                  "});",
+                  "pm.test('Never includes a password hash', () => pm.expect(pm.response.text()).to.not.include('scrypt$'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Change member role to an unknown role",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/admin/users/{{memberId}}/role",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"role\": \"superuser\" }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Rejects the role', () => pm.expect(pm.response.json()).to.eql({ error: 'Invalid role' }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Change member role without a session",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/admin/users/000000000000000000000000/role",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"role\": \"admin\" }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Requires authentication', () => pm.expect(pm.response.json()).to.eql({ error: 'Authentication required' }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Restore member role",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/admin/users/{{memberId}}/role",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"role\": \"{{memberRole}}\" }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Puts the original role back', () => pm.expect(pm.response.json().role).to.eql(pm.collectionVariables.get('memberRole')));"
+                ]
+              }
+            }
+          ]
         }
       ]
     }
@@ -993,6 +1144,10 @@
     },
     {
       "key": "memberId",
+      "value": ""
+    },
+    {
+      "key": "memberRole",
       "value": ""
     },
     {

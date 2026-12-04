@@ -59,10 +59,15 @@ describe('members and roles on the administration page', () => {
       'Detaljer',
     ]);
     const rows = table.getAllByRole('row').slice(1);
+    // The role cell is a dropdown, so the selected option is read instead of all option texts.
     const cellTexts = rows.map((row) =>
       within(row)
         .getAllByRole('cell')
-        .map((cell) => cell.textContent.replace(/\s+/g, ' ').trim()),
+        .map((cell) =>
+          (cell.querySelector('select')?.selectedOptions[0].textContent ?? cell.textContent)
+            .replace(/\s+/g, ' ')
+            .trim(),
+        ),
     );
     expect(cellTexts).toEqual([
       ['Maja Lund maja.lund@example.test', 'Bruger', 'Vis detaljer'],
@@ -214,5 +219,106 @@ describe('member details and contact on the administration page', () => {
       ),
     ).toBeNull();
     expect(page.window.hacked).toBeUndefined();
+  });
+});
+
+describe('changing roles on the administration page', () => {
+  const maja = member('Maja Lund', 'user', 'maja.lund@example.test');
+  const liv = member('Liv Sørensen', 'admin', 'liv.sorensen@example.test');
+  const saveError = /kunne ikke ændre rollen/i;
+
+  // Answers every request the page makes. saveRole answers the PATCH, and me is the signed-in admin.
+  function roleFetch({ members = [maja, liv], me = liv, saveRole } = {}) {
+    return vi.fn(async (url, options) => {
+      if (url === '/api/admin/users') return Response.json(members);
+      if (url === '/api/auth/me') return Response.json({ id: me.id, name: me.name, role: 'admin' });
+      if (url.endsWith('/role')) return saveRole(url, options);
+      const shown = members.find(({ id }) => url.endsWith(encodeURIComponent(id)));
+      return Response.json({ ...shown, activeLoans: [] });
+    });
+  }
+
+  function savedAs(role) {
+    return (url, options) =>
+      Response.json({ ...maja, role: JSON.parse(options.body).role ?? role });
+  }
+
+  async function roleSelect(screen, name = maja.name) {
+    const table = within(await screen.findByRole('table'));
+    return table.getByRole('combobox', { name: `Rolle for ${name}` });
+  }
+
+  function choose(select, role) {
+    select.value = role;
+    select.dispatchEvent(new page.window.Event('change', { bubbles: true }));
+  }
+
+  it('shows a role dropdown with Bruger, Frivillig and Admin and the current role selected', async () => {
+    const screen = await openPage(roleFetch());
+
+    const select = await roleSelect(screen);
+    expect([...select.options].map(({ value, textContent }) => [value, textContent])).toEqual([
+      ['user', 'Bruger'],
+      ['volunteer', 'Frivillig'],
+      ['admin', 'Admin'],
+    ]);
+    expect(select.value).toBe('user');
+  });
+
+  it('saves a new role and says Rollen er gemt.', async () => {
+    const fetchMock = roleFetch({ saveRole: savedAs('volunteer') });
+    const screen = await openPage(fetchMock);
+    const select = await roleSelect(screen);
+
+    choose(select, 'volunteer');
+
+    expect(await screen.findByText('Rollen er gemt.')).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledWith('/api/admin/users/Maja%20Lund-id/role', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'volunteer' }),
+    });
+    expect(select.value).toBe('volunteer');
+  });
+
+  it.each([
+    ['a 400 answer', () => Response.json({ error: 'Invalid role' }, { status: 400 })],
+    [
+      'a 409 answer',
+      () => Response.json({ error: 'You cannot change your own role' }, { status: 409 }),
+    ],
+    ['a 500 answer', () => Response.json({ error: 'Internal server error' }, { status: 500 })],
+    ['a failed request', () => Promise.reject(new Error('Network unavailable'))],
+  ])('puts the old role back and shows an error after %s', async (_case, answer) => {
+    const screen = await openPage(roleFetch({ saveRole: answer }));
+    const select = await roleSelect(screen);
+
+    choose(select, 'admin');
+
+    expect(await screen.findByText(saveError)).toBeTruthy();
+    expect(select.value).toBe('user');
+    expect(screen.queryByText('Rollen er gemt.')).toBeNull();
+  });
+
+  it('locks the role dropdown of the signed-in admin', async () => {
+    const screen = await openPage(roleFetch());
+    const own = await roleSelect(screen, liv.name);
+    const other = await roleSelect(screen, maja.name);
+
+    await vi.waitFor(() => expect(own.disabled).toBe(true));
+    expect(other.disabled).toBe(false);
+  });
+
+  it('updates the role in Medlemsdetaljer when the same member is shown', async () => {
+    const screen = await openPage(roleFetch({ saveRole: savedAs('admin') }));
+    within(await screen.findByRole('table'))
+      .getByRole('button', { name: 'Vis detaljer for Maja Lund' })
+      .click();
+    const panel = within(await screen.findByRole('region', { name: 'Medlemsdetaljer' }));
+    expect(await panel.findByText('Bruger')).toBeTruthy();
+
+    choose(await roleSelect(screen), 'admin');
+
+    expect(await panel.findByText('Admin')).toBeTruthy();
   });
 });
