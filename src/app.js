@@ -27,7 +27,7 @@ export function createApp({
 
   app.use(cors());
   app.use(express.json());
-  app.use(express.static(publicDir));
+  app.use(express.static(publicDir, { extensions: ['html'] }));
   app.use('/api/health', health);
   if (connection) {
     app.use(createSessionMiddleware(connection, sessionSecret, secureCookies));
