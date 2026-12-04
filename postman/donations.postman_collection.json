@@ -1,0 +1,156 @@
+{
+  "info": {
+    "name": "Community Library Donations API",
+    "description": "Run in order against a local test instance. Set memberEmail and memberPassword for a test account. The run creates one pending test donation.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "memberEmail", "value": "" },
+    { "key": "memberPassword", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Donate a book without login",
+      "protocolProfileBehavior": { "disableCookies": true },
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/donations",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{ \"title\": \"Brev til en ø\", \"author\": \"Iben Vang\", \"genre\": \"Roman\", \"type\": \"fiction\", \"ageGroup\": \"Voksne\" }",
+          "options": { "raw": { "language": "json" } }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.test('Requires authentication', () => pm.response.to.have.status(401));"]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Log in as member",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/login",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{{loginBody}}",
+          "options": { "raw": { "language": "json" } }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set('loginBody', JSON.stringify({",
+              "  email: pm.variables.get('memberEmail'),",
+              "  password: pm.variables.get('memberPassword')",
+              "}));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.test('Returns a session', () => pm.response.to.have.status(200));"]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Donate a book with missing fields",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/donations",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{ \"title\": \"Brev til en ø\", \"genre\": \"Roman\" }",
+          "options": { "raw": { "language": "json" } }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Names the missing fields', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json()).to.eql({ error: 'Missing required fields: author, type, ageGroup' });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Donate a book with an unknown genre",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/donations",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{ \"title\": \"Brev til en ø\", \"author\": \"Iben Vang\", \"genre\": \"Fantasy\", \"type\": \"fiction\", \"ageGroup\": \"Voksne\" }",
+          "options": { "raw": { "language": "json" } }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Rejects the genre', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json()).to.eql({ error: 'Unknown genre' });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Donate a book",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/donations",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{ \"title\": \"Brev til en ø\", \"author\": \"Iben Vang\", \"genre\": \"Roman\", \"type\": \"fiction\", \"ageGroup\": \"Voksne\", \"publicationYear\": 2023, \"status\": \"approved\" }",
+          "options": { "raw": { "language": "json" } }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns the donation as pending', () => {",
+              "  pm.response.to.have.status(201);",
+              "  const donation = pm.response.json();",
+              "  pm.expect(donation.id).to.be.a('string');",
+              "  pm.expect(donation.title).to.eql('Brev til en ø');",
+              "  pm.expect(donation.publicationYear).to.eql(2023);",
+              "  pm.expect(donation.status).to.eql('pending');",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

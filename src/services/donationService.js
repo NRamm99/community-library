@@ -1,0 +1,101 @@
+import { ValidationError } from '../errors/index.js';
+import { create } from '../repositories/donationRepository.js';
+import { ageGroups, bookTypes, genres } from './bookOptions.js';
+
+// In the same order as the form, so the error message lists the fields the way they are shown.
+const requiredFields = ['title', 'author', 'genre', 'type', 'ageGroup'];
+const allowedValues = { genre: genres, type: bookTypes, ageGroup: ageGroups };
+const maxLengths = { title: 200, author: 200, description: 2000, coverUrl: 500 };
+
+function isMissing(value) {
+  return value === undefined || value === null || (typeof value === 'string' && !value.trim());
+}
+
+function checkLength(field, text) {
+  if (text.length > maxLengths[field]) {
+    throw new ValidationError(`${field} must not exceed ${maxLengths[field]} characters`);
+  }
+  return text;
+}
+
+// Every required field is checked before anything is thrown, so one message can name them all.
+function readRequiredFields(input) {
+  for (const field of requiredFields) {
+    if (!isMissing(input[field]) && typeof input[field] !== 'string') {
+      throw new ValidationError(`${field} must be text`);
+    }
+  }
+  const missing = requiredFields.filter((field) => isMissing(input[field]));
+  if (missing.length > 0) {
+    throw new ValidationError(`Missing required fields: ${missing.join(', ')}`);
+  }
+
+  const fields = {};
+  for (const field of requiredFields) {
+    const value = input[field].trim();
+    if (allowedValues[field] && !allowedValues[field].includes(value)) {
+      throw new ValidationError(`Unknown ${field}`);
+    }
+    fields[field] = maxLengths[field] ? checkLength(field, value) : value;
+  }
+  return fields;
+}
+
+function readOptionalText(input, field) {
+  const value = input[field];
+  if (isMissing(value)) return null;
+  if (typeof value !== 'string') throw new ValidationError(`${field} must be text`);
+  return checkLength(field, value.trim());
+}
+
+function readCoverUrl(input) {
+  const coverUrl = readOptionalText(input, 'coverUrl');
+  if (coverUrl === null) return null;
+  const isWebAddress =
+    URL.canParse(coverUrl) && ['http:', 'https:'].includes(new URL(coverUrl).protocol);
+  if (!isWebAddress) throw new ValidationError('coverUrl must be an http or https URL');
+  return coverUrl;
+}
+
+function readPublicationYear(input) {
+  const year = input.publicationYear;
+  if (year === undefined || year === null) return null;
+  if (!Number.isInteger(year) || year < 1) {
+    throw new ValidationError('publicationYear must be a whole year');
+  }
+  if (year > new Date().getFullYear()) {
+    throw new ValidationError('publicationYear must not be in the future');
+  }
+  return year;
+}
+
+function publicDonation(donation) {
+  return {
+    id: donation._id.toString(),
+    title: donation.title,
+    author: donation.author,
+    genre: donation.genre,
+    type: donation.type,
+    ageGroup: donation.ageGroup,
+    publicationYear: donation.publicationYear ?? null,
+    description: donation.description ?? null,
+    coverUrl: donation.coverUrl ?? null,
+    status: donation.status,
+    createdAt: donation.createdAt,
+  };
+}
+
+// Only the known book fields are read, so a request can never set the status or the donor.
+export async function createDonation({ input, donorId }) {
+  if (typeof input !== 'object' || input === null || Array.isArray(input)) {
+    throw new ValidationError('Invalid donation data');
+  }
+  const donation = await create({
+    ...readRequiredFields(input),
+    publicationYear: readPublicationYear(input),
+    description: readOptionalText(input, 'description'),
+    coverUrl: readCoverUrl(input),
+    donor: donorId,
+  });
+  return publicDonation(donation);
+}

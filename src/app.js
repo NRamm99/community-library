@@ -6,6 +6,7 @@ import adminRoutes from './routes/adminRoutes.js';
 import authRoutes, { createPasswordResetRouter } from './routes/authRoutes.js';
 import bookLookupRoutes from './routes/bookLookupRoutes.js';
 import bookRoutes from './routes/bookRoutes.js';
+import donationRoutes from './routes/donationRoutes.js';
 import health from './routes/health.js';
 import notificationRoutes from './routes/notificationRoutes.js';
 import { notFound } from './middleware/notFound.js';
@@ -38,6 +39,7 @@ export function createApp({
     app.use('/api/auth', createPasswordResetRouter(passwordReset));
     app.use('/api/books', bookRoutes);
     app.use('/api/book-lookup', bookLookupRoutes);
+    app.use('/api/donations', donationRoutes);
     app.use('/api/admin', adminRoutes);
   }
   app.use(notFound);
