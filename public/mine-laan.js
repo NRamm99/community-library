@@ -88,26 +88,28 @@ function showLoans(loans) {
   table.hidden = false;
 }
 
+// A failed request, an error answer and an answer that is not a list all count as failed.
 async function getLoans() {
   try {
     const response = await fetch('/api/me/loans');
     if (response.status === 401) return { loggedOut: true };
-    if (!response.ok) return {};
-    return { loans: await response.json() };
+    if (!response.ok) return { failed: true };
+    const loans = await response.json();
+    return Array.isArray(loans) ? { loans } : { failed: true };
   } catch {
-    return {};
+    return { failed: true };
   }
 }
 
 async function showPage() {
-  const { loans, loggedOut } = await getLoans();
+  const { loans, loggedOut, failed } = await getLoans();
   if (loggedOut) {
     loginMessage.hidden = false;
-  } else if (Array.isArray(loans)) {
+  } else if (failed) {
+    errorMessage.hidden = false;
+  } else {
     showLoans(loans);
     await showSummary(loans.length);
-  } else {
-    errorMessage.hidden = false;
   }
 }
 
