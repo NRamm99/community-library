@@ -160,6 +160,64 @@ body {
   line-height: 1.15;
 }
 
+/* Members and roles on the administration page. */
+.members {
+  margin-top: 32px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+}
+
+.members h2 {
+  margin: 0;
+  padding: 20px 24px;
+  font-size: 1.75rem;
+  letter-spacing: -0.03em;
+}
+
+.members table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.members th,
+.members td {
+  padding: 14px 24px;
+  border-top: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.members th {
+  background: var(--color-navigation);
+  color: var(--color-navigation-text);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.member-name,
+.member-email {
+  display: block;
+}
+
+.member-name {
+  font-weight: 700;
+}
+
+.member-email {
+  color: var(--color-muted);
+}
+
+.members-message {
+  margin: 0;
+  padding: 16px 24px 24px;
+}
+
+.members-message[role='alert'] {
+  color: #9b1c1c;
+  font-weight: 650;
+}
+
 .administration-tabs {
   display: flex;
   flex-wrap: wrap;

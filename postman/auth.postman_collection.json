@@ -652,6 +652,53 @@
               }
             }
           ]
+        },
+        {
+          "name": "List members with an admin session",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/users"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Lists members with only id, name, email and role', () => {",
+                  "  const members = pm.response.json();",
+                  "  pm.expect(members).to.be.an('array').that.is.not.empty;",
+                  "  members.forEach((member) => pm.expect(member).to.have.all.keys('id', 'name', 'email', 'role'));",
+                  "});",
+                  "pm.test('Never includes a password hash', () => pm.expect(pm.response.text()).to.not.include('scrypt$'));",
+                  "pm.test('Prevents caching', () => pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List members without a session",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/users"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Requires authentication', () => pm.expect(pm.response.json()).to.eql({ error: 'Authentication required' }));"
+                ]
+              }
+            }
+          ]
         }
       ]
     }

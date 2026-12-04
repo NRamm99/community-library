@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import { listMembers } from '../services/memberService.js';
 
 const administrationView = fileURLToPath(new URL('../views/administration.html', import.meta.url));
 
@@ -8,4 +9,9 @@ export function checkAdminAccess(_req, res) {
 
 export function showAdministration(_req, res) {
   res.set('Cache-Control', 'no-store').sendFile(administrationView);
+}
+
+export async function listUsers(_req, res) {
+  const members = await listMembers();
+  res.set('Cache-Control', 'no-store').status(200).json(members);
 }

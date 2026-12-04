@@ -17,7 +17,24 @@
         <button type="button" aria-pressed="false">Hændelser</button>
         <button type="button" aria-pressed="false">Bogsamling</button>
       </div>
+      <section class="members" aria-labelledby="members-heading">
+        <h2 id="members-heading">Medlemmer og roller</h2>
+        <p id="members-error" class="members-message" role="alert" hidden>
+          Kunne ikke hente medlemmerne. Prøv igen senere.
+        </p>
+        <p id="members-empty" class="members-message" hidden>Ingen medlemmer endnu.</p>
+        <table id="members-table" hidden>
+          <thead>
+            <tr>
+              <th scope="col">Medlem</th>
+              <th scope="col">Rolle</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </section>
     </main>
+    <script src="/administration.js" defer></script>
     <script>
       const tabs = document.querySelectorAll('.administration-tabs button');
 
