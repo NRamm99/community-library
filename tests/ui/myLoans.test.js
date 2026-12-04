@@ -101,6 +101,19 @@ describe('my loans page', () => {
     expect(await screen.findByText('Maja Lund · 1 aktivt lån')).toBeTruthy();
   });
 
+  it.each([
+    ['a 401 answer', () => Response.json({ error: 'Authentication required' }, { status: 401 })],
+    ['a failed request', () => Promise.reject(new Error('Network unavailable'))],
+  ])('shows only the number of loans when the name cannot be read after %s', async (_case, me) => {
+    const answers = api();
+    const fetchApi = vi.fn((url) => (url === '/api/auth/me' ? me() : answers(url)));
+    const screen = await openMyLoansPage(fetchApi);
+
+    const summary = await screen.findByText('2 aktive lån');
+    expect(summary.hidden).toBe(false);
+    expect(screen.getByRole('table')).toBeTruthy();
+  });
+
   it('shows the book, loan date and shelf of every loan in a table', async () => {
     const screen = await openMyLoansPage();
 

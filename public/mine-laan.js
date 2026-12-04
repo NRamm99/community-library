@@ -67,11 +67,10 @@ function countText(count) {
 async function memberName() {
   try {
     const response = await fetch('/api/auth/me');
-    if (response.ok) return (await response.json())?.name ?? null;
+    return response.ok ? ((await response.json())?.name ?? null) : null;
   } catch {
-    // Fall through to no name.
+    return null;
   }
-  return null;
 }
 
 async function showSummary(count) {
