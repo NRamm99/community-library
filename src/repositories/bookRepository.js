@@ -6,6 +6,10 @@ function withShelf(query) {
   return query.select('-__v').populate('shelf', 'code genre').lean();
 }
 
+function escapeRegExp(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 export async function create(fields) {
   try {
     const book = await Book.create(fields);
@@ -27,8 +31,20 @@ export async function findAll() {
   return withShelf(Book.find());
 }
 
-export async function findByStatuses(statuses) {
-  return Book.find({ status: { $in: statuses } })
+// The service has already checked the filters against the allowed values. Only plain
+// strings are used here, so an object such as { $ne: null } can never become part of a query.
+export async function findByStatuses(statuses, { genre, ageGroup, type, search } = {}) {
+  const filter = { status: { $in: statuses } };
+  for (const [field, value] of Object.entries({ genre, ageGroup, type })) {
+    if (typeof value === 'string') filter[field] = value;
+  }
+  if (typeof search === 'string' && search !== '') {
+    // The text is escaped first, so characters such as .* are matched as plain text.
+    const text = new RegExp(escapeRegExp(search), 'i');
+    filter.$or = [{ title: text }, { author: text }];
+  }
+
+  return Book.find(filter)
     .select('title author coverUrl status shelfId')
     .populate('shelf', 'code genre')
     .lean();

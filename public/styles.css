@@ -44,6 +44,119 @@ body {
   line-height: 1.15;
 }
 
+.catalog-layout {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+
+.filters {
+  --filter-border: #e1ded4;
+  --filter-heading: #252823;
+  --filter-option: #575d53;
+  border: 1px solid var(--filter-border);
+  border-radius: 16px;
+  background: var(--color-header);
+  color: var(--filter-heading);
+}
+
+.filters h3 {
+  margin: 0;
+  padding: 18px 20px;
+  font-size: 1.25rem;
+}
+
+.filters fieldset {
+  margin: 0;
+  padding: 16px 20px;
+  border: 0;
+  border-top: 1px solid var(--filter-border);
+}
+
+/* A floated legend sits inside the fieldset instead of on its top border. */
+.filters legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.filters legend + .filter-options {
+  clear: both;
+}
+
+.filter-options[hidden] {
+  display: none;
+}
+
+.filter-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* The chevron points up when the group is open and down when it is closed. */
+.filter-toggle::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-top: 2px solid currentColor;
+  border-left: 2px solid currentColor;
+}
+
+.filter-toggle[aria-expanded='true']::after {
+  transform: translateY(2px) rotate(45deg);
+}
+
+.filter-toggle[aria-expanded='false']::after {
+  transform: translateY(-2px) rotate(225deg);
+}
+
+.filters label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+  color: var(--filter-option);
+  cursor: pointer;
+}
+
+.filters label:has(input:checked) {
+  color: var(--color-primary);
+  font-weight: 650;
+}
+
+.filters label[hidden] {
+  display: none;
+}
+
+.filters input {
+  accent-color: var(--filter-heading);
+}
+
+.filters :focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+@media (max-width: 48rem) {
+  .catalog-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
 .book-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));

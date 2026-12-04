@@ -140,7 +140,7 @@ describe('catalog status', () => {
     );
 
     await screen.findByRole('heading', { name: 'One' });
-    expect(screen.getAllByText(/Ledig/)).toHaveLength(1);
+    expect(within(screen.getByRole('list')).getAllByText(/Ledig/)).toHaveLength(1);
   });
 });
 
@@ -183,7 +183,9 @@ describe('catalog list', () => {
   it('shows a message and no list when the catalog is empty', async () => {
     const screen = await openCatalog(api({ books: booksResponse([]), me: meResponse('user') }));
 
-    expect(await screen.findByText('Ingen bøger i kataloget endnu.')).toBeTruthy();
+    // The message is in the page from the start and only hidden, so wait until it is shown.
+    const message = screen.getByText('Ingen bøger i kataloget endnu.');
+    await vi.waitFor(() => expect(message.hidden).toBe(false));
     expect(screen.queryByRole('list')).toBeNull();
   });
 
