@@ -309,6 +309,23 @@ describe('changing roles on the administration page', () => {
     expect(other.disabled).toBe(false);
   });
 
+  it.each([
+    ['a 401 answer', () => Response.json({ error: 'Authentication required' }, { status: 401 })],
+    ['a failed request', () => Promise.reject(new Error('Network unavailable'))],
+  ])('locks no dropdown when the signed-in admin cannot be read after %s', async (_case, me) => {
+    const answers = roleFetch();
+    const fetchMock = vi.fn((url, options) =>
+      url === '/api/auth/me' ? me() : answers(url, options),
+    );
+    const screen = await openPage(fetchMock);
+    const own = await roleSelect(screen, liv.name);
+
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/auth/me'));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(own.disabled).toBe(false);
+    expect(screen.queryByText(saveError)).toBeNull();
+  });
+
   it('updates the role in Medlemsdetaljer when the same member is shown', async () => {
     const screen = await openPage(roleFetch({ saveRole: savedAs('admin') }));
     within(await screen.findByRole('table'))

@@ -111,21 +111,23 @@ function memberRow({ id, name, email, role }) {
   return row;
 }
 
+// The id of the signed-in admin, or null when it cannot be read.
+async function currentUserId() {
+  try {
+    const response = await fetch('/api/auth/me');
+    return response.ok ? (await response.json()).id : null;
+  } catch {
+    return null;
+  }
+}
+
 // The server refuses a change of your own role, so the dropdown is locked as well.
 // If the current user cannot be read, nothing is locked and the server still says no.
 async function lockOwnRole() {
-  try {
-    const response = await fetch('/api/auth/me');
-    if (!response.ok) return;
-    const { id } = await response.json();
-    const own = roleSelects.get(id);
-    if (own) {
-      own.disabled = true;
-      own.title = 'Du kan ikke ændre din egen rolle';
-    }
-  } catch {
-    // Nothing is locked.
-  }
+  const own = roleSelects.get(await currentUserId());
+  if (!own) return;
+  own.disabled = true;
+  own.title = 'Du kan ikke ændre din egen rolle';
 }
 
 function showMembers(members) {
