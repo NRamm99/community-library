@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import {
   checkAdminAccess,
+  editBook,
+  listBooks,
   listUsers,
   showAdministration,
   showUser,
@@ -14,5 +16,7 @@ router.get('/', checkAdminAccess);
 router.get('/administration', showAdministration);
 router.get('/users', listUsers);
 router.get('/users/:userId', showUser);
+router.get('/books', listBooks);
+router.patch('/books/:bookId', editBook);
 
 export default router;

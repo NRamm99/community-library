@@ -978,3 +978,39 @@ body {
 .member-details [hidden] {
   display: none;
 }
+
+/* Book collection uses the existing administration table and form styles. */
+.administration [hidden] {
+  display: none;
+}
+
+.admin-books-table {
+  overflow-x: auto;
+}
+
+.admin-book-form {
+  margin: 24px;
+}
+
+.admin-book-form h3 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.admin-book-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.admin-book-form :focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+@media (max-width: 640px) {
+  .admin-book-form {
+    margin: 16px;
+    padding: 20px;
+  }
+}

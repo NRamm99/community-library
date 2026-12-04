@@ -1,6 +1,7 @@
 import { NotFoundError, ValidationError } from '../errors/index.js';
 import { findById, findByStatuses } from '../repositories/bookRepository.js';
 import { findActiveLoanDateByBook } from '../repositories/loanRepository.js';
+import { bookDetails } from './bookData.js';
 import { ageGroups, bookTypes, genres } from './bookOptions.js';
 
 const catalogStatuses = ['available', 'on_loan', 'needs_reshelving', 'reported_missing'];
@@ -75,20 +76,7 @@ export async function getBook({ bookId, role } = {}) {
     throw new NotFoundError('Book not found');
   }
 
-  const details = {
-    id: book._id.toString(),
-    title: book.title,
-    author: book.author,
-    genre: book.genre,
-    type: book.type,
-    ageGroup: book.ageGroup,
-    publicationYear: book.publicationYear ?? null,
-    description: book.description ?? null,
-    coverUrl: book.coverUrl ?? null,
-    status: book.status,
-    shelf: book.shelf ? { code: book.shelf.code, genre: book.shelf.genre } : null,
-  };
-
+  const details = bookDetails(book);
   if (book.status !== 'on_loan') return details;
   const loanedAt = await findActiveLoanDateByBook(book._id);
   if (!loanedAt) return details;
