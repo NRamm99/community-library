@@ -1,7 +1,13 @@
 import { Types } from 'mongoose';
 import { describe, expect, it } from 'vitest';
 import { ConflictError } from '../src/errors/index.js';
-import { create, prepareLoans, withTransaction } from '../src/repositories/loanRepository.js';
+import { create as createBook } from '../src/repositories/bookRepository.js';
+import {
+  create,
+  findActiveByBorrower,
+  prepareLoans,
+  withTransaction,
+} from '../src/repositories/loanRepository.js';
 import { useTestDatabase } from './helpers/testDatabase.js';
 
 describe('loanRepository', () => {
@@ -63,5 +69,42 @@ describe('loanRepository', () => {
     ).rejects.toBe(abort);
 
     expect(await loans().countDocuments({ book })).toBe(0);
+  });
+
+  it('finds only the active loans of a borrower, oldest first, with title and author', async () => {
+    await prepareLoans();
+    const borrower = new Types.ObjectId();
+    const addBook = (title, author) =>
+      createBook({
+        title,
+        author,
+        genre: 'Roman',
+        type: 'fiction',
+        ageGroup: 'Voksne',
+        status: 'on_loan',
+      });
+    const newer = await addBook('Havet imellem os', 'Alma Beck');
+    const older = await addBook('Stille vand', 'Bo Holm');
+    await create({ book: newer._id, borrower, loanedAt: new Date('2026-11-20T10:00:00Z') });
+    await create({ book: older._id, borrower, loanedAt: new Date('2026-08-01T10:00:00Z') });
+    await create({ book: new Types.ObjectId(), borrower: new Types.ObjectId() });
+    await loans().insertOne({
+      book: new Types.ObjectId(),
+      borrower,
+      loanedAt: new Date('2026-01-01T10:00:00Z'),
+      returnedAt: new Date('2026-01-10T10:00:00Z'),
+      active: false,
+    });
+
+    const found = await findActiveByBorrower(borrower);
+
+    expect(found.map(({ book }) => ({ title: book.title, author: book.author }))).toEqual([
+      { title: 'Stille vand', author: 'Bo Holm' },
+      { title: 'Havet imellem os', author: 'Alma Beck' },
+    ]);
+    expect(found.map(({ loanedAt }) => loanedAt.toISOString())).toEqual([
+      '2026-08-01T10:00:00.000Z',
+      '2026-11-20T10:00:00.000Z',
+    ]);
   });
 });

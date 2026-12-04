@@ -18,6 +18,14 @@ export async function create(fields, { session } = {}) {
   }
 }
 
+// The borrower id comes from a user that has already been looked up, never from raw input.
+export async function findActiveByBorrower(borrowerId) {
+  return Loan.find({ borrower: borrowerId, active: true })
+    .sort({ loanedAt: 1, _id: 1 })
+    .populate('book', 'title author')
+    .lean();
+}
+
 // Runs work(session) in one transaction. Mongoose retries it after a write conflict.
 export function withTransaction(work) {
   return Loan.db.transaction(work);

@@ -851,7 +851,8 @@
                   "  members.forEach((member) => pm.expect(member).to.have.all.keys('id', 'name', 'email', 'role'));",
                   "});",
                   "pm.test('Never includes a password hash', () => pm.expect(pm.response.text()).to.not.include('scrypt$'));",
-                  "pm.test('Prevents caching', () => pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store'));"
+                  "pm.test('Prevents caching', () => pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store'));",
+                  "if (pm.response.code === 200) pm.collectionVariables.set('memberId', pm.response.json()[0].id);"
                 ]
               }
             }
@@ -865,6 +866,93 @@
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/api/admin/users"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Requires authentication', () => pm.expect(pm.response.json()).to.eql({ error: 'Authentication required' }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Show member details with an admin session",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/users/{{memberId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Shows contact details, role and active loans', () => {",
+                  "  const member = pm.response.json();",
+                  "  pm.expect(member).to.have.all.keys('id', 'name', 'email', 'role', 'activeLoans');",
+                  "  pm.expect(member.id).to.eql(pm.collectionVariables.get('memberId'));",
+                  "  pm.expect(member.activeLoans).to.be.an('array');",
+                  "  member.activeLoans.forEach((loan) => pm.expect(loan).to.have.all.keys('id', 'bookId', 'title', 'author', 'loanedAt'));",
+                  "});",
+                  "pm.test('Never includes a password hash', () => pm.expect(pm.response.text()).to.not.include('scrypt$'));",
+                  "pm.test('Prevents caching', () => pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Show member details with an invalid id",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/users/not-an-id"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Rejects the id', () => pm.expect(pm.response.json()).to.eql({ error: 'Invalid user id' }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Show member details for an unknown member",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/users/000000000000000000000000"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Says the member was not found', () => pm.expect(pm.response.json()).to.eql({ error: 'Member not found' }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Show member details without a session",
+          "protocolProfileBehavior": {
+            "disableCookies": true
+          },
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/users/000000000000000000000000"
           },
           "event": [
             {
@@ -901,6 +989,10 @@
     },
     {
       "key": "bookId",
+      "value": ""
+    },
+    {
+      "key": "memberId",
       "value": ""
     },
     {

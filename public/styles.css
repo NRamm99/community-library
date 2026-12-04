@@ -899,3 +899,76 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+/* Member details and contact on the administration page. */
+.details-button,
+.contact-link {
+  display: inline-block;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.details-button:focus-visible,
+.contact-link:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.member-details {
+  margin-top: 24px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+}
+
+.member-details h2 {
+  margin: 0;
+  padding: 20px 24px;
+  font-size: 1.5rem;
+  letter-spacing: -0.03em;
+}
+
+.member-details-content {
+  padding: 16px 24px 24px;
+  border-top: 1px solid var(--color-border);
+}
+
+.member-details h3 {
+  margin: 16px 0 8px;
+  font-size: 1.125rem;
+}
+
+.member-details h3:first-child {
+  margin-top: 0;
+}
+
+.member-details dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 16px;
+  margin: 0 0 16px;
+}
+
+.member-details dt {
+  color: var(--color-muted);
+}
+
+.member-details dd {
+  margin: 0;
+}
+
+.member-details ul {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.member-details [hidden] {
+  display: none;
+}
