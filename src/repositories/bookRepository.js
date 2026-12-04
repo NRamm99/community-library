@@ -22,9 +22,9 @@ export async function create(fields) {
   }
 }
 
-export async function findById(id) {
+export async function findById(id, { session } = {}) {
   if (!mongoose.isObjectIdOrHexString(id)) throw new ValidationError('Invalid book id');
-  return withShelf(Book.findById(id));
+  return withShelf(Book.findById(id, null, { session }));
 }
 
 // Only an available book is changed, so a book that is already on loan stays untouched.
