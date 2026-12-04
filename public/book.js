@@ -29,6 +29,10 @@ function statusText(status, role) {
   return statusTexts[status] ?? 'Ikke tilgængelig';
 }
 
+function shelfText(shelf) {
+  return shelf ? `Hylde ${shelf.code} – ${shelf.genre}` : 'Ingen hyldeplads registreret';
+}
+
 function coverElement(coverUrl) {
   const cover = document.createElement('div');
   cover.className = 'book-cover';
@@ -45,8 +49,8 @@ function statusBox(book, role) {
   const box = document.createElement('section');
   box.className = 'book-status-box';
   box.append(textElement('h3', 'book-status', statusText(book.status, role)));
-  if (book.shelf && statusesWithShelf.includes(book.status)) {
-    box.append(textElement('p', 'book-shelf', `Hylde ${book.shelf.code} – ${book.shelf.genre}`));
+  if (statusesWithShelf.includes(book.status)) {
+    box.append(textElement('p', 'book-shelf', shelfText(book.shelf)));
   }
   return box;
 }

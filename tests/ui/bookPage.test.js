@@ -123,6 +123,29 @@ describe('book page', () => {
     expect(screen.queryByText(/Hylde A02/)).toBeNull();
   });
 
+  it.each(['available', 'on_loan'])(
+    'shows Ingen hyldeplads registreret for a %s book without a shelf',
+    async (status) => {
+      const screen = await openBookPage(
+        api({ book: Response.json(fullBook({ status, shelf: null })) }),
+      );
+
+      expect(await screen.findByText('Ingen hyldeplads registreret')).toBeTruthy();
+    },
+  );
+
+  it.each(['needs_reshelving', 'reported_missing'])(
+    'does not show Ingen hyldeplads registreret for a %s book',
+    async (status) => {
+      const screen = await openBookPage(
+        api({ book: Response.json(fullBook({ status, shelf: null })) }),
+      );
+      await screen.findByRole('heading', { name: 'Havet imellem os' });
+
+      expect(screen.queryByText('Ingen hyldeplads registreret')).toBeNull();
+    },
+  );
+
   it.each(['volunteer', 'admin'])('shows a missing book as Eftersøges to a %s', async (role) => {
     const screen = await openBookPage(
       api({

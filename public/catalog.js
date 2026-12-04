@@ -1,6 +1,8 @@
 /* global document, window */
 
 const statusTexts = { available: 'Ledig', on_loan: 'Udlånt', needs_reshelving: 'Afventer hylde' };
+// The shelf is only shown while the book can be expected to stand there.
+const statusesWithShelf = ['available', 'on_loan'];
 const filterNames = ['genre', 'ageGroup', 'bookType', 'status'];
 const apiParams = ['q', ...filterNames];
 
@@ -69,12 +71,15 @@ filterForm.addEventListener('change', ({ target }) => {
 });
 
 // The API sends the same status to everyone. Only the wording depends on the role.
-function statusText({ status, shelf }, role) {
+function statusText(status, role) {
   if (status === 'reported_missing') {
     return role === 'volunteer' || role === 'admin' ? 'Eftersøges' : 'Ikke tilgængelig';
   }
-  const text = statusTexts[status] ?? 'Ikke tilgængelig';
-  return status === 'available' && shelf ? `${text} · Hylde ${shelf.code}` : text;
+  return statusTexts[status] ?? 'Ikke tilgængelig';
+}
+
+function shelfText(shelf) {
+  return shelf ? `Hylde ${shelf.code} – ${shelf.genre}` : 'Ingen hyldeplads registreret';
 }
 
 function textElement(tag, className, text) {
@@ -110,7 +115,7 @@ function bookTitle({ id, title }) {
 // textContent is used everywhere so a title or author can never become HTML.
 function bookCard(book, role) {
   const card = document.createElement('li');
-  const status = textElement('p', 'book-status', statusText(book, role));
+  const status = textElement('p', 'book-status', statusText(book.status, role));
   status.dataset.status = book.status;
   card.append(
     coverElement(book.coverUrl),
@@ -118,6 +123,9 @@ function bookCard(book, role) {
     textElement('p', 'book-author', book.author),
     status,
   );
+  if (statusesWithShelf.includes(book.status)) {
+    card.append(textElement('p', 'book-shelf', shelfText(book.shelf)));
+  }
   return card;
 }
 
