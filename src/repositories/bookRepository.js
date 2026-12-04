@@ -29,6 +29,7 @@ export async function findAll() {
 
 export async function findByStatuses(statuses) {
   return Book.find({ status: { $in: statuses } })
-    .select('title author coverUrl status')
+    .select('title author coverUrl status shelfId')
+    .populate('shelf', 'code genre')
     .lean();
 }

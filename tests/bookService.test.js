@@ -25,6 +25,7 @@ it('lists the visible statuses and exposes only catalog fields', async () => {
       author: 'Author',
       coverUrl: null,
       status,
+      shelf: null,
     })),
   );
   expect(findByStatuses).toHaveBeenCalledWith(statuses);

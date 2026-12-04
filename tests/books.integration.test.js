@@ -64,6 +64,7 @@ describe('GET /api/books', () => {
           author: available.author,
           coverUrl: available.coverUrl,
           status: 'available',
+          shelf: null,
         },
         {
           id: borrowed._id.toString(),
@@ -71,6 +72,7 @@ describe('GET /api/books', () => {
           author: borrowed.author,
           coverUrl: null,
           status: 'on_loan',
+          shelf: null,
         },
       ]),
     );
