@@ -298,7 +298,8 @@ body {
   font-weight: 650;
 }
 
-.borrow-button {
+.borrow-button,
+.ping-button {
   min-height: 48px;
   margin-top: 16px;
   padding: 0 24px;
@@ -314,6 +315,11 @@ body {
 .borrow-button:disabled {
   opacity: 0.6;
   cursor: progress;
+}
+
+.ping-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .borrow-error,

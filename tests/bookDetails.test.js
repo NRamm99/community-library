@@ -1,11 +1,15 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NotFoundError } from '../src/errors/index.js';
 import { findById } from '../src/repositories/bookRepository.js';
+import { findActiveLoanDateByBook } from '../src/repositories/loanRepository.js';
 import { getBook } from '../src/services/bookService.js';
 
 vi.mock('../src/repositories/bookRepository.js', () => ({
   findById: vi.fn(),
   findByStatuses: vi.fn(),
+}));
+vi.mock('../src/repositories/loanRepository.js', () => ({
+  findActiveLoanDateByBook: vi.fn(),
 }));
 
 const bookId = '65f0c0ffee0000000000abcd';
@@ -34,7 +38,23 @@ beforeEach(() => {
   vi.resetAllMocks();
 });
 
+afterEach(() => vi.restoreAllMocks());
+
 describe('getBook', () => {
+  it.each([
+    ['just before 30 days', '2026-12-04T10:59:59.999Z', false],
+    ['at exactly 30 days', '2026-12-04T11:00:00.000Z', true],
+  ])('reports ping availability %s after the loan began', async (_when, now, canPing) => {
+    findById.mockResolvedValue(storedBook());
+    findActiveLoanDateByBook.mockResolvedValue(new Date('2026-11-04T11:00:00.000Z'));
+    vi.spyOn(Date, 'now').mockReturnValue(Date.parse(now));
+
+    expect(await getBook({ bookId, role: 'user' })).toMatchObject({
+      canPing,
+      pingAvailableFrom: '2026-12-04T11:00:00.000Z',
+    });
+  });
+
   it('returns the details of a book', async () => {
     findById.mockResolvedValue(storedBook());
 
