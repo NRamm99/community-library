@@ -22,7 +22,11 @@ export async function create(fields, { session } = {}) {
 export async function findActiveByBorrower(borrowerId) {
   return Loan.find({ borrower: borrowerId, active: true })
     .sort({ loanedAt: 1, _id: 1 })
-    .populate('book', 'title author')
+    .populate({
+      path: 'book',
+      select: 'title author coverUrl shelfId',
+      populate: { path: 'shelf', select: 'code genre' },
+    })
     .lean();
 }
 

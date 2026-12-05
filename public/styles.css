@@ -665,12 +665,6 @@ body {
   text-underline-offset: 0.2em;
 }
 
-.loans-link {
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-}
-
 .navigation-bar {
   border-block: 1px solid var(--color-border);
   background: var(--color-navigation);
@@ -737,10 +731,6 @@ body {
     grid-column: 2;
     grid-row: 1;
     gap: 0.625rem;
-  }
-
-  .loans-link {
-    padding-inline: 0.5rem;
   }
 
   .catalog-navigation,
@@ -979,6 +969,95 @@ body {
   display: none;
 }
 
+/* Mine lån: the member's active loans in a table like the mockup. */
+.my-loans-page {
+  padding-top: 40px;
+  padding-bottom: 64px;
+}
+
+.my-loans-page h2 {
+  margin: 0;
+  font-size: 2rem;
+  letter-spacing: -0.03em;
+}
+
+.my-loans-summary,
+.my-loans-message {
+  margin: 8px 0 0;
+  color: var(--color-muted);
+}
+
+.my-loans-message[role='alert'] {
+  color: #9b1c1c;
+  font-weight: 650;
+}
+
+.my-loans-login .secondary-button {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 16px;
+  text-decoration: none;
+}
+
+.my-loans-table {
+  width: 100%;
+  margin-top: 24px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 16px;
+}
+
+.my-loans-table th,
+.my-loans-table td {
+  padding: 16px 24px;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.my-loans-table th {
+  background: var(--color-navigation);
+  color: var(--color-navigation-text);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.my-loans-table td {
+  border-top: 1px solid var(--color-border);
+}
+
+.my-loan-book {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+
+.my-loan-book .book-cover {
+  flex: none;
+  width: 56px;
+  border-radius: 8px;
+}
+
+.my-loan-title {
+  display: block;
+  color: var(--color-text);
+  font-size: 1.125rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.my-loan-title:hover {
+  text-decoration: underline;
+}
+
+.my-loan-author {
+  color: var(--color-muted);
+}
+
+.my-loans-page :focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
 /* Book collection uses the existing administration table and form styles. */
 .administration [hidden] {
   display: none;

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="da">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mine lån – Bogreolen</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="/navigation.js" defer></script>
+    <script src="/mine-laan.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-content">
+        <h1 class="logo"><a href="/">Bogreolen</a></h1>
+        <form
+          class="site-search"
+          role="search"
+          aria-label="Søg i kataloget"
+          action="/"
+          method="get"
+        >
+          <input
+            id="catalog-search"
+            type="search"
+            name="q"
+            aria-label="Søg efter titel, forfatter eller emne"
+            placeholder="Søg efter titel, forfatter eller emne"
+          />
+          <button type="submit" aria-label="Søg">
+            <span class="search-icon" aria-hidden="true"></span>
+          </button>
+        </form>
+        <nav class="member-navigation" aria-label="Medlemsfunktioner">
+          <a href="/doner">Donér en bog</a>
+          <a class="loans-link" href="/mine-laan" aria-current="page">Mine lån</a>
+          <a data-session-link="login" href="/login" hidden>Log ind</a>
+          <button data-session-link="logout" type="button" hidden>Log ud</button>
+          <span id="logout-error" role="alert" hidden>Kunne ikke logge ud. Prøv igen.</span>
+        </nav>
+      </div>
+      <div class="navigation-bar">
+        <div class="container navigation-content">
+          <nav class="catalog-navigation" aria-label="Bogkategorier">
+            <a href="/">Alle bøger</a>
+            <a href="/?bookType=fiction">Skønlitteratur</a>
+            <a href="/?bookType=nonfiction">Faglitteratur</a>
+            <a href="/?ageGroup=B%C3%B8rn">Børnebøger</a>
+            <a href="/?ageGroup=Unge">Ungdomsbøger</a>
+          </nav>
+          <nav class="staff-navigation" aria-label="Frivillig og administration" hidden>
+            <a href="/frivillig" data-role-link="volunteer" hidden>Frivillig</a>
+            <a href="/api/admin/administration" data-role-link="admin" hidden>Administration</a>
+          </nav>
+        </div>
+      </div>
+    </header>
+    <main class="container my-loans-page">
+      <h2>Mine lån</h2>
+      <p id="my-loans-summary" class="my-loans-summary" hidden></p>
+      <p id="my-loans-error" class="my-loans-message" role="alert" hidden>
+        Kunne ikke hente dine lån. Prøv igen senere.
+      </p>
+      <div id="my-loans-login" class="my-loans-login" hidden>
+        <p class="my-loans-message">Du skal være logget ind for at se dine lån.</p>
+        <a class="secondary-button" href="/login">Log ind</a>
+      </div>
+      <p id="my-loans-empty" class="my-loans-message" hidden>Du har ingen aktive lån</p>
+      <table id="my-loans-table" class="my-loans-table" hidden>
+        <thead>
+          <tr>
+            <th scope="col">Bog</th>
+            <th scope="col">Lånt den</th>
+            <th scope="col">Fast hyldeplads</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </main>
+  </body>
+</html>
