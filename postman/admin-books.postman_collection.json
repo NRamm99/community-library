@@ -1,0 +1,234 @@
+{
+  "info": {
+    "name": "Community Library Admin Books API",
+    "description": "ADM-13: use Collection Runner against a local test instance with a disposable test book. First log in as an admin using the Auth API collection and keep the cookie jar enabled. Set bookId to that test book's ID and updatedTitle to the title you want to save. The successful PATCH permanently changes the test book's title. Set unknownBookId to a valid ObjectId that does not exist in this test database. Run these requests in order in one collection run: the list request temporarily saves the selected book's metadata for the partial-update assertion. Editable fields are title, author, genre, type, ageGroup, publicationYear and description. Status and shelf changes are not allowed; cover updates belong to ADM-14. No credentials are stored in this collection.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "bookId", "value": "" },
+    { "key": "updatedTitle", "value": "" },
+    { "key": "unknownBookId", "value": "000000000000000000000000" }
+  ],
+  "item": [
+    {
+      "name": "List books without login",
+      "protocolProfileBehavior": { "disableCookies": true },
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/admin/books"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Requires authentication', () => {",
+              "  pm.response.to.have.status(401);",
+              "  pm.expect(pm.response.json().error).to.be.a('string');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Update a book without login",
+      "protocolProfileBehavior": { "disableCookies": true },
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/admin/books/{{bookId}}",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{ \"title\": \"Updated test title\" }",
+          "options": { "raw": { "language": "json" } }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.test('Requires authentication', () => pm.response.to.have.status(401));"]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List books as admin",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/admin/books"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns books including the selected test book', () => {",
+              "  pm.response.to.have.status(200);",
+              "  const books = pm.response.json();",
+              "  pm.expect(books).to.be.an('array');",
+              "  const book = books.find(({ id }) => id === pm.variables.get('bookId'));",
+              "  pm.expect(book, 'Set bookId to an existing test book').to.be.an('object');",
+              "  pm.variables.set('originalBook', JSON.stringify(book));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Update only the selected test book title",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/admin/books/{{bookId}}",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{{bookUpdateBody}}",
+          "options": { "raw": { "language": "json" } }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const title = pm.variables.get('updatedTitle');",
+              "if (typeof title !== 'string' || title.trim() === '') throw new Error('Set updatedTitle before running the collection');",
+              "pm.variables.set('bookUpdateBody', JSON.stringify({ title }));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Updates the title and preserves omitted fields', () => {",
+              "  pm.response.to.have.status(200);",
+              "  const book = pm.response.json();",
+              "  const original = JSON.parse(pm.variables.get('originalBook'));",
+              "  pm.expect(book.id).to.eql(pm.variables.get('bookId'));",
+              "  pm.expect(book.title).to.eql(pm.variables.get('updatedTitle').trim());",
+              "  ['author', 'genre', 'type', 'ageGroup', 'publicationYear', 'description', 'coverUrl', 'status', 'shelf'].forEach((field) => {",
+              "    pm.expect(book[field], field).to.eql(original[field]);",
+              "  });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject a protected status field",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/admin/books/{{bookId}}",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{ \"status\": \"lost\" }",
+          "options": { "raw": { "language": "json" } }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Rejects protected fields with 400', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.be.a('string');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject an empty title",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/admin/books/{{bookId}}",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{ \"title\": \"   \" }",
+          "options": { "raw": { "language": "json" } }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Rejects an invalid title with 400', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.be.a('string');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Update an unknown book",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/admin/books/{{unknownBookId}}",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{ \"title\": \"Updated test title\" }",
+          "options": { "raw": { "language": "json" } }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 404 for an unknown book', () => {",
+              "  pm.response.to.have.status(404);",
+              "  pm.expect(pm.response.json().error).to.be.a('string');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Confirm the saved title after rejected updates",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/books/{{bookId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('The book page uses the saved title and unchanged status', () => {",
+              "  pm.response.to.have.status(200);",
+              "  const book = pm.response.json();",
+              "  const original = JSON.parse(pm.variables.get('originalBook'));",
+              "  pm.expect(book.title).to.eql(pm.variables.get('updatedTitle').trim());",
+              "  pm.expect(book.status).to.eql(original.status);",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

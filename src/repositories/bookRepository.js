@@ -41,6 +41,20 @@ export async function findAll() {
   return withShelf(Book.find());
 }
 
+// $set changes only validated metadata, leaving status, shelf and concurrent loan changes intact.
+export async function updateDetails(id, fields) {
+  if (!mongoose.isObjectIdOrHexString(id)) throw new ValidationError('Invalid book id');
+  const changes = { $set: { ...fields } };
+  // An unknown year is stored as an absent field; the schema only accepts whole numbers.
+  if (fields.publicationYear === null) {
+    delete changes.$set.publicationYear;
+    changes.$unset = { publicationYear: '' };
+  }
+  return withShelf(
+    Book.findByIdAndUpdate(id, changes, { returnDocument: 'after', runValidators: true }),
+  );
+}
+
 // The service has already checked the filters against the allowed values. Only plain
 // strings are used here, so an object such as { $ne: null } can never become part of a query.
 export async function findByStatuses(statuses, { genre, ageGroup, type, search } = {}) {

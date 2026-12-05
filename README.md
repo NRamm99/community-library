@@ -59,6 +59,25 @@ Brug en dedikeret lokal testkonto. Sæt `NODE_ENV=development` og `DEV_MAILBOX=1
 
 Kør requests i mappen **Password reset (local development)** enkeltvis i rækkefølge. Udfyld `resetEmail`, `unknownResetEmail` og `resetNewPassword` lokalt. Efter **Read latest dummy mail** kopierer du værdien efter `#token=` til den lokale variabel `resetToken`. Nulstilling ændrer testkontoens password og gør dens aktive sessioner ugyldige. Ryd den lokale `resetToken` efter testen.
 
+## Redigering af bøger (ADM-13)
+
+Admins kan åbne **Administration → Bogsamling**, vælge **Redigér** på en bog og
+gemme ændringer i titel, forfatter, genre, bogtype, aldersgruppe, udgivelsesår og
+beskrivelse. Kun ændrede felter sendes til API'et. Status, hylde og aktive lån
+bevares; redigering af forsidebilledet hører til ADM-14.
+
+`GET /api/admin/books` henter bogsamlingen, og `PATCH /api/admin/books/:bookId`
+opdaterer de angivne felter. Begge endpoints kræver en adminsession. Ukendte
+eller beskyttede felter afvises med 400, og en ukendt bog giver 404.
+
+Importér [Admin Books-collectionen](postman/admin-books.postman_collection.json)
+i Postman. Log først ind med Auth-collectionen og behold cookie-jar aktiveret.
+Udfyld `bookId` og `updatedTitle` med lokale testdata, og kør collectionen i én
+samlet kørsel med **Collection Runner**, så kontrol af uændrede felter kan genbruge
+data fra den første request.
+Den gyldige opdatering ændrer testbogens titel. Collectionen kontrollerer også
+manglende login, ugyldige og beskyttede felter samt en ukendt bog.
+
 ## Scripts
 
 - `npm run dev` – start med watch
