@@ -666,6 +666,12 @@ body {
   text-underline-offset: 0.2em;
 }
 
+.donation-header .loans-link {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+
 .navigation-bar {
   border-block: 1px solid var(--color-border);
   background: var(--color-navigation);
@@ -732,6 +738,10 @@ body {
     grid-column: 2;
     grid-row: 1;
     gap: 0.625rem;
+  }
+
+  .donation-header .loans-link {
+    padding-inline: 0.5rem;
   }
 
   .catalog-navigation,
@@ -1215,6 +1225,8 @@ body {
 .my-loans-page :focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 3px;
+}
+
 /* Book collection uses the existing administration table and form styles. */
 .administration [hidden] {
   display: none;
@@ -1249,6 +1261,8 @@ body {
     margin: 16px;
     padding: 20px;
   }
+}
+
 /* Role dropdown and save status in the members table. */
 .role-select {
   padding: 0.5rem 0.75rem;
