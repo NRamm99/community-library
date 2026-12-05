@@ -30,6 +30,10 @@ export async function findActiveByBorrower(borrowerId) {
     .lean();
 }
 
+export async function findByIdForBorrower({ loanId, borrowerId }, { session } = {}) {
+  return Loan.findOne({ _id: loanId, borrower: borrowerId }, 'book active', { session }).lean();
+}
+
 export async function findActiveLoanDateByBook(bookId) {
   const loan = await Loan.findOne({ book: bookId, active: true }).select('loanedAt -_id').lean();
   return loan?.loanedAt;
