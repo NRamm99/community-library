@@ -12,10 +12,10 @@
       <div class="administration-tabs" role="group" aria-label="Administrationsfaner">
         <button type="button" aria-pressed="false">Donationer</button>
         <button type="button" aria-pressed="false">Udlån</button>
-        <button type="button" aria-pressed="true">Medlemmer</button>
+        <button id="members-tab" type="button" aria-pressed="true">Medlemmer</button>
         <button type="button" aria-pressed="false">Forsvundne</button>
         <button type="button" aria-pressed="false">Hændelser</button>
-        <button type="button" aria-pressed="false">Bogsamling</button>
+        <button id="books-tab" type="button" aria-pressed="false">Bogsamling</button>
       </div>
       <section class="members" aria-labelledby="members-heading">
         <h2 id="members-heading">Medlemmer og roller</h2>
@@ -59,8 +59,95 @@
           <ul id="member-details-loans"></ul>
         </div>
       </section>
+      <section id="admin-books" class="members" aria-labelledby="books-heading" hidden>
+        <h2 id="books-heading">Bogsamling</h2>
+        <p id="books-loading" class="members-message" role="status" hidden>Henter bøger…</p>
+        <p id="books-error" class="members-message" role="alert" hidden>
+          Kunne ikke hente bøgerne. Vælg fanen igen for at prøve igen.
+        </p>
+        <p id="books-empty" class="members-message" hidden>Ingen bøger i samlingen endnu.</p>
+        <p id="books-saved" class="members-message" role="status" hidden></p>
+        <div class="admin-books-table">
+          <table id="books-table" hidden>
+            <thead>
+              <tr>
+                <th scope="col">Bog</th>
+                <th scope="col">Status</th>
+                <th scope="col">Hylde</th>
+                <th scope="col">Handling</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <form
+          id="book-edit-form"
+          class="donation-form admin-book-form"
+          aria-label="Redigér bog"
+          novalidate
+          hidden
+        >
+          <h3 id="book-edit-heading" tabindex="-1">Redigér bog</h3>
+          <p id="book-edit-error" class="form-error" role="alert" hidden></p>
+          <div class="donation-grid">
+            <div class="donation-field">
+              <label for="book-edit-title">Titel</label>
+              <input id="book-edit-title" name="title" type="text" maxlength="200" required />
+            </div>
+            <div class="donation-field">
+              <label for="book-edit-author">Forfatter</label>
+              <input id="book-edit-author" name="author" type="text" maxlength="200" required />
+            </div>
+            <div class="donation-field">
+              <label for="book-edit-genre">Genre</label>
+              <select id="book-edit-genre" name="genre" required>
+                <option value="Billedbog">Billedbog</option>
+                <option value="Krimi">Krimi</option>
+                <option value="Mad">Mad</option>
+                <option value="Natur">Natur</option>
+                <option value="Roman">Roman</option>
+              </select>
+            </div>
+            <div class="donation-field">
+              <label for="book-edit-type">Bogtype</label>
+              <select id="book-edit-type" name="type" required>
+                <option value="fiction">Fiktion</option>
+                <option value="nonfiction">Fakta</option>
+              </select>
+            </div>
+            <div class="donation-field">
+              <label for="book-edit-age-group">Aldersgruppe</label>
+              <select id="book-edit-age-group" name="ageGroup" required>
+                <option value="Børn">Børn</option>
+                <option value="Unge">Unge</option>
+                <option value="Voksne">Voksne</option>
+              </select>
+            </div>
+            <div class="donation-field">
+              <label for="book-edit-year">Udgivelsesår</label>
+              <input id="book-edit-year" name="publicationYear" type="number" min="1" step="1" />
+              <small>Valgfrit</small>
+            </div>
+            <div class="donation-field donation-field-wide">
+              <label for="book-edit-description">Beskrivelse</label>
+              <textarea
+                id="book-edit-description"
+                name="description"
+                rows="5"
+                maxlength="2000"
+              ></textarea>
+              <small>Valgfri</small>
+            </div>
+          </div>
+          <div class="admin-book-actions">
+            <button type="submit" class="primary-button">Gem ændringer</button>
+            <button id="book-edit-cancel" type="button" class="secondary-button">Annuller</button>
+          </div>
+        </form>
+      </section>
     </main>
     <script src="/administration.js" defer></script>
+    <script src="/admin-books.js" defer></script>
     <script>
       const tabs = document.querySelectorAll('.administration-tabs button');
 
