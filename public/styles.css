@@ -298,7 +298,8 @@ body {
   font-weight: 650;
 }
 
-.borrow-button {
+.borrow-button,
+.ping-button {
   min-height: 48px;
   margin-top: 16px;
   padding: 0 24px;
@@ -314,6 +315,11 @@ body {
 .borrow-button:disabled {
   opacity: 0.6;
   cursor: progress;
+}
+
+.ping-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .borrow-error,
@@ -1052,4 +1058,38 @@ body {
 .my-loans-page :focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 3px;
+/* Role dropdown and save status in the members table. */
+.role-select {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-page);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.role-select:disabled {
+  color: var(--color-muted);
+  cursor: not-allowed;
+}
+
+.role-select:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.members-status {
+  margin: 0;
+  padding: 0 24px 16px;
+  color: var(--color-primary);
+  font-weight: 650;
+}
+
+.members-status:empty {
+  display: none;
+}
+
+.members-status.is-error {
+  color: #9b1c1c;
 }

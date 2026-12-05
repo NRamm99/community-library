@@ -1,6 +1,8 @@
-import { NotFoundError } from '../errors/index.js';
+import { ConflictError, NotFoundError, ValidationError } from '../errors/index.js';
 import { findActiveByBorrower } from '../repositories/loanRepository.js';
-import { findAll, findById } from '../repositories/userRepository.js';
+import { findAll, findById, updateRole } from '../repositories/userRepository.js';
+
+const memberRoles = ['user', 'volunteer', 'admin'];
 
 // Only these fields leave the service, so a password hash or reset token is never returned.
 function publicMember({ _id, name, email, role }) {
@@ -29,4 +31,20 @@ export async function getMemberDetails(userId) {
 
   const loans = await findActiveByBorrower(user._id);
   return { ...publicMember(user), activeLoans: loans.map(activeLoan) };
+}
+
+// The new role is read by requireAuth on the member's next request, so no new login is needed.
+export async function changeMemberRole({ userId, role, actorId }) {
+  if (typeof role !== 'string' || !memberRoles.includes(role)) {
+    throw new ValidationError('Invalid role');
+  }
+
+  const user = await findById(userId);
+  if (!user) throw new NotFoundError('Member not found');
+  // An admin who demotes themselves would lock themselves out of the administration page.
+  if (user._id.toString() === actorId) {
+    throw new ConflictError('You cannot change your own role');
+  }
+
+  return publicMember(await updateRole(user._id, role));
 }

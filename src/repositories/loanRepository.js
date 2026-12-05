@@ -30,6 +30,11 @@ export async function findActiveByBorrower(borrowerId) {
     .lean();
 }
 
+export async function findActiveLoanDateByBook(bookId) {
+  const loan = await Loan.findOne({ book: bookId, active: true }).select('loanedAt -_id').lean();
+  return loan?.loanedAt;
+}
+
 // Runs work(session) in one transaction. Mongoose retries it after a write conflict.
 export function withTransaction(work) {
   return Loan.db.transaction(work);

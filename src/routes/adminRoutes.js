@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import {
+  changeRole,
   checkAdminAccess,
   listUsers,
   showAdministration,
@@ -14,5 +15,6 @@ router.get('/', checkAdminAccess);
 router.get('/administration', showAdministration);
 router.get('/users', listUsers);
 router.get('/users/:userId', showUser);
+router.patch('/users/:userId/role', changeRole);
 
 export default router;
