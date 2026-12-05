@@ -37,6 +37,25 @@ export async function findById(id, { includeSessionVersion = false } = {}) {
   return { ...toUser(user), sessionVersion: user.sessionVersion };
 }
 
+// save() is used instead of updateOne, so the model's rule that the global admin
+// must keep the admin role is still checked.
+export async function updateRole(id, role) {
+  if (!mongoose.isObjectIdOrHexString(id)) throw new ValidationError('Invalid user id');
+  const user = await User.findById(id);
+  if (!user) return null;
+
+  user.role = role;
+  try {
+    await user.save();
+  } catch (error) {
+    if (error instanceof mongoose.Error.ValidationError) {
+      throw new ValidationError('Invalid user data');
+    }
+    throw error;
+  }
+  return toUser(user);
+}
+
 export async function findByEmail(email) {
   return toUser(await User.findOne(emailFilter(email)));
 }

@@ -5,6 +5,7 @@ const roleLabels = { user: 'Bruger', volunteer: 'Frivillig', admin: 'Admin' };
 const table = document.querySelector('#members-table');
 const emptyMessage = document.querySelector('#members-empty');
 const errorMessage = document.querySelector('#members-error');
+const statusMessage = document.querySelector('#members-status');
 
 const details = document.querySelector('#member-details');
 const detailsHeading = document.querySelector('#member-details-heading');
@@ -15,6 +16,9 @@ const noLoansMessage = document.querySelector('#member-details-no-loans');
 
 // The member whose details were asked for last, so a slow older answer is ignored.
 let shownMemberId = null;
+
+// The role dropdown of every member by id, so the signed-in admin's own can be locked.
+const roleSelects = new Map();
 
 function cell(...content) {
   const element = document.createElement('td');
@@ -42,6 +46,59 @@ function detailsButton(id, name) {
   return button;
 }
 
+function showStatus(text, isError) {
+  statusMessage.textContent = text;
+  statusMessage.classList.toggle('is-error', isError);
+}
+
+async function saveRole(id, role) {
+  try {
+    const response = await fetch(`/api/admin/users/${encodeURIComponent(id)}/role`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role }),
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
+// The old role is put back when saving fails, so the dropdown always shows the saved role.
+async function changeRole(select, id) {
+  const role = select.value;
+  select.disabled = true;
+  const saved = await saveRole(id, role);
+  select.disabled = false;
+
+  if (!saved) {
+    select.value = select.dataset.savedRole;
+    showStatus('Kunne ikke ændre rollen. Prøv igen.', true);
+    return;
+  }
+  select.dataset.savedRole = role;
+  showStatus('Rollen er gemt.', false);
+  if (id === shownMemberId) {
+    document.querySelector('#member-details-role').textContent = roleLabels[role];
+  }
+}
+
+function roleSelect(id, name, role) {
+  const select = document.createElement('select');
+  select.className = 'role-select';
+  select.setAttribute('aria-label', `Rolle for ${name}`);
+  for (const [value, label] of Object.entries(roleLabels)) {
+    const option = textElement('option', '', label);
+    option.value = value;
+    option.selected = value === role;
+    select.append(option);
+  }
+  select.dataset.savedRole = role;
+  select.addEventListener('change', () => changeRole(select, id));
+  roleSelects.set(id, select);
+  return select;
+}
+
 // textContent is used everywhere so a name or e-mail can never become HTML.
 function memberRow({ id, name, email, role }) {
   const row = document.createElement('tr');
@@ -50,8 +107,27 @@ function memberRow({ id, name, email, role }) {
     ' ',
     textElement('span', 'member-email', email),
   );
-  row.append(member, cell(roleLabels[role] ?? role), cell(detailsButton(id, name)));
+  row.append(member, cell(roleSelect(id, name, role)), cell(detailsButton(id, name)));
   return row;
+}
+
+// The id of the signed-in admin, or null when it cannot be read.
+async function currentUserId() {
+  try {
+    const response = await fetch('/api/auth/me');
+    return response.ok ? (await response.json()).id : null;
+  } catch {
+    return null;
+  }
+}
+
+// The server refuses a change of your own role, so the dropdown is locked as well.
+// If the current user cannot be read, nothing is locked and the server still says no.
+async function lockOwnRole() {
+  const own = roleSelects.get(await currentUserId());
+  if (!own) return;
+  own.disabled = true;
+  own.title = 'Du kan ikke ændre din egen rolle';
 }
 
 function showMembers(members) {
@@ -74,6 +150,7 @@ async function loadMembers() {
 
   if (Array.isArray(members)) {
     showMembers(members);
+    await lockOwnRole();
   } else {
     errorMessage.hidden = false;
   }
