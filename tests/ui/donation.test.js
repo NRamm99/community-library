@@ -32,7 +32,7 @@ function form() {
 }
 
 function openForm(screen) {
-  fireEvent.click(screen.getByRole('button', { name: 'Tilføj bog' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Udfyld manuelt' }));
 }
 
 function fillRequired(screen) {
@@ -57,7 +57,7 @@ async function waitForSentMessage(screen) {
 afterEach(() => page?.window.close());
 
 describe('donation page', () => {
-  it('hides the form until the member clicks Tilføj bog', async () => {
+  it('hides the form until the member clicks Udfyld manuelt', async () => {
     const screen = await openDonationPage();
 
     expect(screen.getByRole('heading', { name: 'Donér en bog' })).toBeTruthy();

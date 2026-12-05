@@ -49,12 +49,15 @@ logoutButton.addEventListener('click', async () => {
 });
 
 const catalogUrl = new URL(window.location.href);
+const isCatalog = catalogUrl.pathname === '/' || catalogUrl.pathname === '/index.html';
 document.querySelector('#catalog-search').value = catalogUrl.searchParams.get('q') ?? '';
 for (const link of document.querySelectorAll('.catalog-navigation a')) {
   const category = new URL(link.href).searchParams;
-  const isCurrent = ['bookType', 'ageGroup'].every(
-    (filter) => category.get(filter) === catalogUrl.searchParams.get(filter),
-  );
+  const isCurrent =
+    isCatalog &&
+    ['bookType', 'ageGroup'].every(
+      (filter) => category.get(filter) === catalogUrl.searchParams.get(filter),
+    );
   if (isCurrent) {
     link.setAttribute('aria-current', 'page');
   } else {
