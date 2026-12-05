@@ -119,12 +119,12 @@ describe('book page', () => {
     expect(screen.queryByRole('button', { name: 'Ping låneren' })).toBeNull();
   });
 
-  it('shows the disabled Ping låneren button once the waiting period is over', async () => {
+  it('enables the Ping låneren button once the waiting period is over', async () => {
     const book = Response.json(fullBook({ ...recentLoan, canPing: true }));
     const screen = await openBookPage(api({ book }));
 
     const button = await screen.findByRole('button', { name: 'Ping låneren' });
-    expect(button.disabled).toBe(true);
+    expect(button.disabled).toBe(false);
     expect(screen.queryByText(recentLoanText)).toBeNull();
   });
 

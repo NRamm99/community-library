@@ -1,3 +1,4 @@
+import { getPingAvailableFrom } from '../domain/pingTiming.js';
 import { NotFoundError, ValidationError } from '../errors/index.js';
 import { findById, findByStatuses } from '../repositories/bookRepository.js';
 import { findActiveLoanDateByBook } from '../repositories/loanRepository.js';
@@ -7,8 +8,6 @@ import { ageGroups, bookTypes, genres } from './bookOptions.js';
 const catalogStatuses = ['available', 'on_loan', 'needs_reshelving', 'reported_missing'];
 const staffRoles = ['volunteer', 'admin'];
 const maxSearchLength = 100;
-const PING_WAIT_DAYS = 30;
-const millisecondsPerDay = 24 * 60 * 60 * 1000;
 
 // The values a filter may have. A bookType filter is stored in the type field of a book.
 const allowedFilters = { genre: genres, ageGroup: ageGroups, bookType: bookTypes };
@@ -81,7 +80,7 @@ export async function getBook({ bookId, role } = {}) {
   const loanedAt = await findActiveLoanDateByBook(book._id);
   if (!loanedAt) return details;
 
-  const pingAvailableFrom = new Date(loanedAt.getTime() + PING_WAIT_DAYS * millisecondsPerDay);
+  const pingAvailableFrom = getPingAvailableFrom(loanedAt);
   return {
     ...details,
     canPing: Date.now() >= pingAvailableFrom.getTime(),

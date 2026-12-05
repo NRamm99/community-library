@@ -65,12 +65,57 @@ function statusBox(book, role) {
   }
   if (book.status === 'available') box.append(...borrowControls(book, role, box));
   if (book.status === 'on_loan' && book.canPing === true) {
-    const button = textElement('button', 'ping-button', 'Ping låneren');
-    button.type = 'button';
-    button.disabled = true;
-    box.append(button);
+    box.append(...pingControls(book));
   }
   return box;
+}
+
+function pingControls(book) {
+  const guidance = textElement(
+    'p',
+    'ping-guidance',
+    'Giv låneren anonymt besked om, at du gerne vil læse bogen.',
+  );
+  const button = textElement('button', 'ping-button', 'Ping låneren');
+  button.type = 'button';
+  const errorMessage = textElement('p', 'ping-error', '');
+  errorMessage.setAttribute('role', 'alert');
+  errorMessage.hidden = true;
+  const confirmation = textElement('p', 'ping-confirmation', '');
+  confirmation.setAttribute('role', 'status');
+  confirmation.setAttribute('aria-live', 'polite');
+
+  button.addEventListener('click', async () => {
+    if (button.disabled) return;
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
+    errorMessage.hidden = true;
+    const error = await sendPing(book.id);
+    button.setAttribute('aria-busy', 'false');
+    if (!error) {
+      confirmation.textContent = 'Dit anonyme ping er sendt.';
+      return;
+    }
+    errorMessage.textContent = error;
+    errorMessage.hidden = false;
+    button.disabled = false;
+  });
+  return [guidance, button, errorMessage, confirmation];
+}
+
+// Only the status is read, so server responses can never expose a borrower's identity here.
+async function sendPing(bookId) {
+  try {
+    const response = await fetch(`/api/books/${encodeURIComponent(bookId)}/pings`, {
+      method: 'POST',
+    });
+    if (response.status === 201 || response.status === 200) return null;
+    if (response.status === 401) return 'Log ind igen for at sende et anonymt ping.';
+    if (response.status === 409) return 'Kan ikke sende et ping til denne bog lige nu.';
+  } catch {
+    // A failed request gets the same general text as an unexpected server answer.
+  }
+  return 'Kunne ikke sende dit ping. Prøv igen senere.';
 }
 
 function borrowControls(book, role, box) {
