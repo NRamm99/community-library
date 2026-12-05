@@ -30,7 +30,8 @@ export async function listBooks(_req, res) {
 export async function editBook(req, res) {
   const book = await updateBook({ bookId: req.params.bookId, input: req.body });
   res.set('Cache-Control', 'no-store').status(200).json(book);
-  
+}
+
 export async function changeRole(req, res) {
   const member = await changeMemberRole({
     userId: req.params.userId,
