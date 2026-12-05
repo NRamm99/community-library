@@ -5,3 +5,12 @@ export async function create(fields, { session } = {}) {
   await report.save({ session });
   return report.toObject();
 }
+
+export async function hasOpenBookReport({ bookId, type }, { session } = {}) {
+  const report = await Report.exists({ bookId, type, closedAt: null }).session(session);
+  return report !== null;
+}
+
+export function withReportTransaction(work) {
+  return Report.db.transaction(work);
+}

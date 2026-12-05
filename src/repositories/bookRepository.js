@@ -37,6 +37,15 @@ export async function markOnLoan(id, { session } = {}) {
   ).lean();
 }
 
+export async function markMissing(id, { session } = {}) {
+  const result = await Book.updateOne(
+    { _id: id, status: 'available' },
+    { $set: { status: 'reported_missing' } },
+    { session },
+  );
+  return result.modifiedCount === 1;
+}
+
 export async function findAll() {
   return withShelf(Book.find());
 }
