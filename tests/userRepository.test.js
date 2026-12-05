@@ -9,6 +9,7 @@ import {
   findByEmail,
   findById,
   findGlobalAdmin,
+  updateRole,
 } from '../src/repositories/userRepository.js';
 import { useTestDatabase } from './helpers/testDatabase.js';
 
@@ -148,5 +149,21 @@ describe('userRepository', () => {
       .updateOne({ _id: user._id }, { $set: { role: 'user' } });
 
     expect(await findById(user._id)).toMatchObject({ role: 'admin', isGlobalAdmin: true });
+  });
+
+  it('saves a new role and returns the user without the password hash', async () => {
+    const user = await create(userFields());
+
+    const updated = await updateRole(user._id.toString(), 'volunteer');
+
+    expect(updated).toEqual({ ...user, role: 'volunteer' });
+    expect(updated).not.toHaveProperty('passwordHash');
+    const saved = await getConnection().db.collection('users').findOne({ _id: user._id });
+    expect(saved.role).toBe('volunteer');
+    expect(saved.passwordHash).toMatch(/^scrypt\$/);
+  });
+
+  it('returns null when a new role is saved for an id without a user', async () => {
+    expect(await updateRole(new Types.ObjectId().toString(), 'admin')).toBeNull();
   });
 });

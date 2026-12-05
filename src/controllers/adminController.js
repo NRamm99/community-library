@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { getMemberDetails, listMembers } from '../services/memberService.js';
+import { changeMemberRole, getMemberDetails, listMembers } from '../services/memberService.js';
 import { listAdminBooks, updateBook } from '../services/adminBookService.js';
 
 const administrationView = fileURLToPath(new URL('../views/administration.html', import.meta.url));
@@ -30,4 +30,12 @@ export async function listBooks(_req, res) {
 export async function editBook(req, res) {
   const book = await updateBook({ bookId: req.params.bookId, input: req.body });
   res.set('Cache-Control', 'no-store').status(200).json(book);
+  
+export async function changeRole(req, res) {
+  const member = await changeMemberRole({
+    userId: req.params.userId,
+    role: req.body?.role,
+    actorId: req.user.id,
+  });
+  res.set('Cache-Control', 'no-store').status(200).json(member);
 }

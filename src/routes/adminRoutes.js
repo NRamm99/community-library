@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import {
+  changeRole,
   checkAdminAccess,
   editBook,
   listBooks,
@@ -18,5 +19,6 @@ router.get('/users', listUsers);
 router.get('/users/:userId', showUser);
 router.get('/books', listBooks);
 router.patch('/books/:bookId', editBook);
+router.patch('/users/:userId/role', changeRole);
 
 export default router;
