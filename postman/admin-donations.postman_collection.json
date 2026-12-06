@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Community Library Admin Donations",
-    "description": "Run in order against a local test instance with cookies enabled. Set adminEmail, adminPassword, memberEmail and memberPassword for local test accounts, and donationId to a known pending test donation with a donor. The run only reads donations.",
+    "description": "Use a dedicated local test instance with cookies enabled. Set adminEmail, adminPassword, memberEmail and memberPassword for local test accounts. The original top-level requests only read donations and need donationId set to a known pending test donation with a donor. The separate ADM-10 folder creates and approves its own disposable donation, leaving the original donationId untouched. Run that folder independently in one Collection Runner run; it signs in with both accounts and leaves one approved donation and one available book in the local test database.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -264,6 +264,285 @@
               "});"
             ]
           }
+        }
+      ]
+    },
+    {
+      "name": "ADM-10: Approve a disposable donation (local test only)",
+      "description": "Run this folder in order in one Collection Runner run with the cookie jar enabled against a dedicated local test instance. Fill the existing member and admin credential variables locally. Every run creates a fresh pending donation through the member API, then approves it as admin on the first returned shelf. The new donation and book remain in this test database. This folder does not use or approve the donationId fixture used by the original read tests.",
+      "item": [
+        {
+          "name": "Log in as the member creating the disposable fixture",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{{approvalLoginBody}}",
+              "options": { "raw": { "language": "json" } }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('approvalLoginBody', JSON.stringify({",
+                  "  email: pm.variables.get('memberEmail'),",
+                  "  password: pm.variables.get('memberPassword')",
+                  "}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns a member session', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create a fresh disposable pending donation",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/donations",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{{approvalFixtureBody}}",
+              "options": { "raw": { "language": "json" } }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const title = 'ADM-10 disposable Postman donation ' + pm.variables.replaceIn('{{$randomUUID}}');",
+                  "pm.variables.set('approvalFixtureTitle', title);",
+                  "pm.variables.set('approvalFixtureBody', JSON.stringify({",
+                  "  title, author: 'Postman test author', genre: 'Roman', type: 'fiction',",
+                  "  ageGroup: 'Voksne', publicationYear: null, coverUrl: null,",
+                  "  description: 'Disposable donation for local ADM-10 approval testing.'",
+                  "}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Creates a new pending test donation', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "  const donation = pm.response.json();",
+                  "  pm.expect(donation.id).to.match(/^[0-9a-f]{24}$/i);",
+                  "  pm.expect(donation.status).to.eql('pending');",
+                  "  pm.expect(donation.title).to.eql(pm.variables.get('approvalFixtureTitle'));",
+                  "  pm.variables.set('approvalDonationId', donation.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Log in as the approving admin",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{{approvalLoginBody}}",
+              "options": { "raw": { "language": "json" } }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('approvalLoginBody', JSON.stringify({",
+                  "  email: pm.variables.get('adminEmail'),",
+                  "  password: pm.variables.get('adminPassword')",
+                  "}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns an admin session', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().role).to.eql('admin');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List available shelves as admin",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/shelves"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns uncached shelf choices with only id, code and genre', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store');",
+                  "  const shelves = pm.response.json();",
+                  "  pm.expect(shelves).to.be.an('array').that.is.not.empty;",
+                  "  shelves.forEach((shelf) => {",
+                  "    pm.expect(shelf).to.have.all.keys('id', 'code', 'genre');",
+                  "    pm.expect(shelf.id).to.match(/^[0-9a-f]{24}$/i);",
+                  "    pm.expect(shelf.code).to.be.a('string');",
+                  "    pm.expect(shelf.genre).to.be.a('string');",
+                  "  });",
+                  "  pm.variables.set('approvalShelfId', shelves[0].id);",
+                  "  pm.variables.set('approvalShelfCode', shelves[0].code);",
+                  "  pm.variables.set('approvalShelfGenre', shelves[0].genre);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject approval without a shelf",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/admin/donations/{{approvalDonationId}}/approve",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": { "raw": { "language": "json" } }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Requires a shelf before processing the donation', () => {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json()).to.eql({ error: 'Invalid shelf id' });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Approve the disposable donation on the selected shelf",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/admin/donations/{{approvalDonationId}}/approve",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{{approvalBody}}",
+              "options": { "raw": { "language": "json" } }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('approvalBody', JSON.stringify({ shelfId: pm.variables.get('approvalShelfId') }));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Approves the donation and identifies its new book', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const donation = pm.response.json();",
+                  "  pm.expect(donation).to.have.all.keys('id', 'status', 'bookId');",
+                  "  pm.expect(donation.id).to.eql(pm.variables.get('approvalDonationId'));",
+                  "  pm.expect(donation.status).to.eql('approved');",
+                  "  pm.expect(donation.bookId).to.match(/^[0-9a-f]{24}$/i);",
+                  "  pm.variables.set('approvalBookId', donation.bookId);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject duplicate approval of the same donation",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/admin/donations/{{approvalDonationId}}/approve",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{{approvalBody}}",
+              "options": { "raw": { "language": "json" } }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Refuses to process an approved donation again', () => {",
+                  "  pm.response.to.have.status(409);",
+                  "  pm.expect(pm.response.json()).to.eql({ error: 'Donation already processed' });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read the new available book and its shelf",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/books/{{approvalBookId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Immediately exposes the approved book on its selected shelf', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const book = pm.response.json();",
+                  "  pm.expect(book.id).to.eql(pm.variables.get('approvalBookId'));",
+                  "  pm.expect(book.title).to.eql(pm.variables.get('approvalFixtureTitle'));",
+                  "  pm.expect(book.status).to.eql('available');",
+                  "  pm.expect(book.shelf).to.eql({ code: pm.variables.get('approvalShelfCode'), genre: pm.variables.get('approvalShelfGenre') });",
+                  "});"
+                ]
+              }
+            }
+          ]
         }
       ]
     }

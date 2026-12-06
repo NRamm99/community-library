@@ -28,3 +28,15 @@ export async function findPending() {
 export async function findByIdWithDonorName(id) {
   return Donation.findById(id).populate('donor', 'name -_id').lean();
 }
+
+export async function markApproved(id, { session } = {}) {
+  return Donation.findOneAndUpdate(
+    { _id: id, status: 'pending' },
+    { $set: { status: 'approved' } },
+    { session, returnDocument: 'after' },
+  ).lean();
+}
+
+export async function existsById(id, { session } = {}) {
+  return Boolean(await Donation.exists({ _id: id }).session(session));
+}

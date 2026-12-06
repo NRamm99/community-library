@@ -11,6 +11,7 @@ import health from './routes/health.js';
 import loanRoutes from './routes/loanRoutes.js';
 import meRoutes from './routes/meRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
+import shelfRoutes from './routes/shelfRoutes.js';
 import volunteerRoutes from './routes/volunteerRoutes.js';
 import { notFound } from './middleware/notFound.js';
 import { errorHandler } from './middleware/errorHandler.js';
@@ -45,6 +46,7 @@ export function createApp({
     app.use('/api/loans', loanRoutes);
     app.use('/api/book-lookup', bookLookupRoutes);
     app.use('/api/donations', donationRoutes);
+    app.use('/api/shelves', shelfRoutes);
     app.use('/api/admin', adminRoutes);
     app.use('/api/me', meRoutes);
   }

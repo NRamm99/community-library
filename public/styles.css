@@ -1375,6 +1375,53 @@ body {
   color: #9b1c1c;
 }
 
+/* Shelf selection and approval follow docs/mockups/admin-donationer.png. */
+.admin-donation-approval {
+  display: grid;
+  gap: 12px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--color-border);
+}
+
+.admin-donation-approval .donation-field {
+  max-width: 24rem;
+}
+
+.admin-donation-approval p {
+  margin: 0;
+  font-size: 0.9375rem;
+}
+
+.admin-donation-approval [role='status'] {
+  color: var(--color-muted);
+}
+
+.admin-donation-approval select:disabled {
+  color: var(--color-muted);
+  cursor: not-allowed;
+}
+
+.admin-donation-approval .primary-button:disabled {
+  cursor: not-allowed;
+}
+
+.admin-donation-approval[aria-busy='true'] .primary-button {
+  cursor: progress;
+}
+
+.donation-approval-feedback {
+  margin: 16px 0 0;
+  color: var(--color-primary);
+  font-weight: 650;
+}
+
+.admin-donation-approval :focus-visible,
+.donation-approval-feedback:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
 #loans-list {
   overflow: auto;
 }

@@ -23,6 +23,23 @@
           Kunne ikke hente donationerne. Vælg fanen igen for at prøve igen.
         </p>
         <p id="donations-empty" hidden>Ingen afventende donationer.</p>
+        <p
+          id="donation-approval-status"
+          class="donation-approval-feedback"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+          tabindex="-1"
+          hidden
+        ></p>
+        <p
+          id="donation-approval-error"
+          class="donation-approval-feedback"
+          role="alert"
+          aria-atomic="true"
+          tabindex="-1"
+          hidden
+        ></p>
         <div class="admin-list-detail-layout">
           <div id="donations-list" class="admin-review-list" hidden>
             <table>
@@ -68,6 +85,30 @@
                   <dd id="donation-donor"></dd>
                 </div>
               </dl>
+              <form
+                id="donation-approval-form"
+                class="admin-donation-approval"
+                aria-label="Godkend donation"
+                hidden
+              >
+                <div class="donation-field">
+                  <label for="donation-shelf">Hyldeplads</label>
+                  <select
+                    id="donation-shelf"
+                    name="shelfId"
+                    aria-describedby="donation-shelf-status donation-shelf-error"
+                    required
+                    disabled
+                  >
+                    <option value="">Vælg hylde</option>
+                  </select>
+                </div>
+                <p id="donation-shelf-status" role="status" aria-live="polite" hidden></p>
+                <p id="donation-shelf-error" role="alert" hidden></p>
+                <button id="donation-approve" type="submit" class="primary-button" disabled>
+                  Godkend og tilføj
+                </button>
+              </form>
             </article>
           </div>
         </div>

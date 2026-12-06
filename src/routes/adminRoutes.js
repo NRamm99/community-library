@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import {
+  approvePendingDonation,
   changeRole,
   checkAdminAccess,
   editBook,
@@ -23,6 +24,7 @@ router.get('/users', listUsers);
 router.get('/users/:userId', showUser);
 router.get('/donations', listDonations);
 router.get('/donations/:donationId', showDonation);
+router.patch('/donations/:donationId/approve', approvePendingDonation);
 router.get('/loans', listLoans);
 router.get('/loans/:loanId', showLoan);
 router.get('/books', listBooks);
