@@ -1,0 +1,275 @@
+{
+  "info": {
+    "name": "Community Library Admin Loans",
+    "description": "Run in order against a local test instance with cookies enabled. Set adminEmail, adminPassword, memberEmail and memberPassword for local test accounts, and loanId to a known active test loan with a book and borrower. The run only reads loans.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "adminEmail",
+      "value": ""
+    },
+    {
+      "key": "adminPassword",
+      "value": ""
+    },
+    {
+      "key": "memberEmail",
+      "value": ""
+    },
+    {
+      "key": "memberPassword",
+      "value": ""
+    },
+    {
+      "key": "loanId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "List loans without login",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/admin/loans"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 401', () => {",
+              "  pm.response.to.have.status(401);",
+              "  pm.expect(pm.response.json()).to.eql({ error: 'Authentication required' });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
+    },
+    {
+      "name": "Log in as admin",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{{loginBody}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set('loginBody', JSON.stringify({",
+              "  email: pm.variables.get('adminEmail'),",
+              "  password: pm.variables.get('adminPassword')",
+              "}));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.test('Returns a session', () => pm.response.to.have.status(200));"]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List active loans",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/admin/loans"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Lists active loans oldest first with limited borrower data', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store');",
+              "  const loans = pm.response.json();",
+              "  pm.expect(loans.map(({ id }) => id)).to.include(pm.variables.get('loanId'));",
+              "  const dates = loans.map(({ loanedAt }) => Date.parse(loanedAt));",
+              "  pm.expect(dates).to.eql([...dates].sort((a, b) => a - b));",
+              "  loans.forEach((loan) => {",
+              "    pm.expect(loan).to.have.all.keys('id', 'book', 'borrower', 'loanedAt');",
+              "    if (loan.borrower) pm.expect(loan.borrower).to.have.all.keys('id', 'name');",
+              "  });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read the test loan",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/admin/loans/{{loanId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Shows the selected loan and borrower', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store');",
+              "  const loan = pm.response.json();",
+              "  pm.expect(loan.id).to.eql(pm.variables.get('loanId'));",
+              "  pm.expect(loan).to.have.all.keys('id', 'book', 'borrower', 'loanedAt', 'active', 'returnedAt');",
+              "  pm.expect(loan.book).to.have.all.keys('id', 'title', 'author');",
+              "  pm.expect(loan.borrower).to.have.all.keys('id', 'name');",
+              "  pm.expect(loan.active).to.eql(true);",
+              "  pm.expect(loan.returnedAt).to.eql(null);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read an unknown loan",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/admin/loans/{{unknownLoanId}}"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const id = pm.variables.replaceIn('{{$randomUUID}}').replace(/-/g, '').slice(0, 24);",
+              "pm.variables.set('unknownLoanId', id);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 404 for an unknown loan', () => {",
+              "  pm.response.to.have.status(404);",
+              "  pm.expect(pm.response.json()).to.eql({ error: 'Loan not found' });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Log in as member",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{{loginBody}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set('loginBody', JSON.stringify({",
+              "  email: pm.variables.get('memberEmail'),",
+              "  password: pm.variables.get('memberPassword')",
+              "}));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.test('Returns a session', () => pm.response.to.have.status(200));"]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List loans as a member",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/admin/loans"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 403', () => {",
+              "  pm.response.to.have.status(403);",
+              "  pm.expect(pm.response.json()).to.eql({ error: 'Insufficient permissions' });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read a loan as a member",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/admin/loans/{{loanId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 403', () => {",
+              "  pm.response.to.have.status(403);",
+              "  pm.expect(pm.response.json()).to.eql({ error: 'Insufficient permissions' });",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
