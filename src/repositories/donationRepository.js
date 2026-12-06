@@ -2,9 +2,10 @@ import mongoose from 'mongoose';
 import { ValidationError } from '../errors/index.js';
 import { Donation } from '../models/donation.js';
 
-export async function create(fields) {
+export async function create(fields, { session } = {}) {
   try {
-    const donation = await Donation.create(fields);
+    const donation = new Donation(fields);
+    await donation.save({ session });
     return donation.toObject();
   } catch (error) {
     if (error instanceof mongoose.Error.ValidationError) {
@@ -12,6 +13,10 @@ export async function create(fields) {
     }
     throw error;
   }
+}
+
+export function withDonationTransaction(work) {
+  return Donation.db.transaction(work);
 }
 
 export async function findPending() {

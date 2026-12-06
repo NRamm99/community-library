@@ -33,6 +33,7 @@ let page;
 
 async function openPage({
   list = () => Response.json([first, second]),
+  notifications = () => Response.json([]),
   read = (id) =>
     Response.json(
       id === first.id
@@ -47,6 +48,7 @@ async function openPage({
   page.window.fetch = vi.fn(async (url) => {
     if (url === '/api/admin/users' || url === '/api/admin/books') return Response.json([]);
     if (url === path) return list();
+    if (url === '/api/notifications') return notifications();
     if (url.startsWith(path + '/')) return read(url.slice(path.length + 1));
     throw new Error(`Unexpected request to ${url}`);
   });
@@ -61,6 +63,42 @@ async function openPage({
 afterEach(() => page?.window.close());
 
 describe('admin donations tab', () => {
+  it('refreshes the count on focus and only marks rows with an open donation notification', async () => {
+    const list = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json([second]))
+      .mockImplementation(() => Response.json([first, second]));
+    const screen = await openPage({
+      list,
+      notifications: () =>
+        Response.json([
+          {
+            audience: 'admin',
+            type: 'new_donation',
+            referenceType: 'donation',
+            referenceId: first.id,
+            handledAt: null,
+          },
+          {
+            audience: 'volunteer',
+            type: 'not_on_shelf',
+            referenceType: 'report',
+            referenceId: second.id,
+            handledAt: null,
+          },
+        ]),
+    });
+    expect(await screen.findByRole('button', { name: 'Donationer (1)' })).toBeTruthy();
+    await setImmediate();
+    page.window.dispatchEvent(new page.window.Event('focus'));
+    const tab = await screen.findByRole('button', { name: 'Donationer (2)' });
+    expect(screen.queryByRole('region', { name: 'Donationer' })).toBeNull();
+    tab.click();
+    expect(await screen.findByRole('button', { name: /Brev til en ø.*Ny/ })).toBeTruthy();
+    const older = screen.getByRole('button', { name: /Fra frø til fællesskab/ });
+    expect(within(older).queryByText('Ny')).toBeNull();
+  });
+
   it('counts the list, formats the dates and lets the admin switch between details', async () => {
     const screen = await openPage();
     const tab = await screen.findByRole('button', { name: 'Donationer (2)' });

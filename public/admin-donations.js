@@ -1,4 +1,4 @@
-/* global document */
+/* global document, window */
 
 (() => {
   const byId = (id) => document.getElementById(id);
@@ -67,18 +67,25 @@
     }
   }
 
-  function donationRow(donation) {
+  function donationRow(donation, isNew) {
     const row = document.createElement('tr');
     const book = row.insertCell();
     const date = row.insertCell();
     const button = document.createElement('button');
     button.type = 'button';
+    button.dataset.donationId = donation.id;
     button.setAttribute('aria-pressed', 'false');
     const title = document.createElement('strong');
     title.textContent = donation.title;
     const author = document.createElement('span');
     author.textContent = donation.author;
     button.append(title, author);
+    if (isNew) {
+      const badge = document.createElement('span');
+      badge.className = 'donation-new';
+      badge.textContent = 'Ny';
+      button.append(badge);
+    }
     button.addEventListener('click', () => showDetails(donation.id, button));
     book.append(button);
     const received = document.createElement('time');
@@ -88,9 +95,31 @@
     return row;
   }
 
+  async function getNotifiedDonations() {
+    try {
+      const response = await fetch('/api/notifications');
+      if (!response.ok) return new Set();
+      const notifications = await response.json();
+      return new Set(
+        notifications
+          .filter(
+            ({ audience, type, referenceType, handledAt }) =>
+              audience === 'admin' &&
+              type === 'new_donation' &&
+              referenceType === 'donation' &&
+              handledAt === null,
+          )
+          .map(({ referenceId }) => referenceId),
+      );
+    } catch {
+      return new Set();
+    }
+  }
+
   async function loadDonations() {
     if (loadingList) return;
     loadingList = true;
+    const selectedId = rows.querySelector('button[aria-pressed="true"]')?.dataset.donationId;
     detailRequest += 1;
     loading.hidden = false;
     list.hidden = true;
@@ -100,15 +129,24 @@
     detailsLoading.hidden = true;
     detailsError.hidden = true;
     try {
+      const notifiedDonations = getNotifiedDonations();
       const response = await fetch(endpoint);
       if (!response.ok) throw new Error('Donation list unavailable');
       const donations = await response.json();
       if (!Array.isArray(donations)) throw new Error('Invalid donation list');
-      rows.replaceChildren(...donations.map(donationRow));
       tab.textContent = `Donationer (${donations.length})`;
+      const notifiedIds = await notifiedDonations;
+      rows.replaceChildren(
+        ...donations.map((donation) => donationRow(donation, notifiedIds.has(donation.id))),
+      );
       list.hidden = donations.length === 0;
       empty.hidden = donations.length !== 0;
-      if (!panel.hidden) rows.querySelector('button')?.click();
+      if (!panel.hidden) {
+        const selected = [...rows.querySelectorAll('button')].find(
+          (button) => button.dataset.donationId === selectedId,
+        );
+        (selected ?? rows.querySelector('button'))?.click();
+      }
     } catch {
       listError.hidden = false;
     } finally {
@@ -118,6 +156,7 @@
   }
 
   tab.addEventListener('click', loadDonations);
+  window.addEventListener('focus', loadDonations);
   cover.addEventListener('error', () => {
     cover.hidden = true;
   });
