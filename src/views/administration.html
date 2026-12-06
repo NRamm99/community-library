@@ -10,13 +10,68 @@
     <main class="container administration">
       <h1>Administration</h1>
       <div class="administration-tabs" role="group" aria-label="Administrationsfaner">
-        <button type="button" aria-pressed="false">Donationer</button>
+        <button id="donations-tab" type="button" aria-pressed="false">Donationer</button>
         <button type="button" aria-pressed="false">Udlån</button>
         <button id="members-tab" type="button" aria-pressed="true">Medlemmer</button>
         <button type="button" aria-pressed="false">Forsvundne</button>
         <button type="button" aria-pressed="false">Hændelser</button>
         <button id="books-tab" type="button" aria-pressed="false">Bogsamling</button>
       </div>
+      <section id="admin-donations" aria-label="Donationer" hidden>
+        <p id="donations-loading" role="status" hidden>Henter donationer…</p>
+        <p id="donations-error" role="alert" hidden>
+          Kunne ikke hente donationerne. Vælg fanen igen for at prøve igen.
+        </p>
+        <p id="donations-empty" hidden>Ingen afventende donationer.</p>
+        <div class="admin-donations-layout">
+          <div id="donations-list" class="admin-donations-list" hidden>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Til godkendelse</th>
+                  <th scope="col">Modtaget</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div>
+            <p id="donation-details-loading" role="status" hidden>Henter donationsdetaljer…</p>
+            <p id="donation-details-error" role="alert" hidden>
+              Kunne ikke hente donationen. Vælg den igen for at prøve igen.
+            </p>
+            <article
+              id="donation-details"
+              class="admin-donation-details"
+              aria-labelledby="donation-title"
+              hidden
+            >
+              <header>
+                <img id="donation-cover" alt="" hidden />
+                <div>
+                  <h2 id="donation-title"></h2>
+                  <p id="donation-author"></p>
+                </div>
+              </header>
+              <p id="donation-description" hidden></p>
+              <dl>
+                <div>
+                  <dt>Genre og type</dt>
+                  <dd id="donation-genre"></dd>
+                </div>
+                <div>
+                  <dt>Aldersgruppe</dt>
+                  <dd id="donation-age-group"></dd>
+                </div>
+                <div>
+                  <dt>Doneret af</dt>
+                  <dd id="donation-donor"></dd>
+                </div>
+              </dl>
+            </article>
+          </div>
+        </div>
+      </section>
       <section class="members" aria-labelledby="members-heading">
         <h2 id="members-heading">Medlemmer og roller</h2>
         <p id="members-status" class="members-status" role="status"></p>
@@ -148,6 +203,7 @@
     </main>
     <script src="/administration.js" defer></script>
     <script src="/admin-books.js" defer></script>
+    <script src="/admin-donations.js" defer></script>
     <script>
       const tabs = document.querySelectorAll('.administration-tabs button');
 
