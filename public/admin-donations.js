@@ -13,6 +13,13 @@
   const detailsLoading = byId('donation-details-loading');
   const detailsError = byId('donation-details-error');
   const cover = byId('donation-cover');
+  const approvalForm = byId('donation-approval-form');
+  const shelfSelect = byId('donation-shelf');
+  const approveButton = byId('donation-approve');
+  const shelfStatus = byId('donation-shelf-status');
+  const shelfError = byId('donation-shelf-error');
+  const approvalStatus = byId('donation-approval-status');
+  const approvalError = byId('donation-approval-error');
   const endpoint = '/api/admin/donations';
   const dateFormat = new Intl.DateTimeFormat('da-DK', {
     day: 'numeric',
@@ -22,6 +29,54 @@
   });
   let loadingList = false;
   let detailRequest = 0;
+  let donationToApprove;
+  let approving = false;
+
+  function showMessage(element, message = '') {
+    element.textContent = message;
+    element.hidden = !message;
+  }
+
+  function updateApprovalControls() {
+    shelfSelect.disabled = approving || shelfSelect.options.length === 1;
+    approveButton.disabled = shelfSelect.disabled || !shelfSelect.value;
+  }
+
+  function resetApproval() {
+    donationToApprove = undefined;
+    approvalForm.hidden = true;
+    shelfSelect.options.length = 1;
+    shelfSelect.value = '';
+    showMessage(shelfStatus);
+    showMessage(shelfError);
+    updateApprovalControls();
+  }
+
+  async function loadShelves(currentRequest, preferredShelfId) {
+    showMessage(shelfStatus, 'Henter hylder…');
+    try {
+      const response = await fetch('/api/shelves');
+      if (!response.ok) throw new Error('Shelves unavailable');
+      const shelves = await response.json();
+      if (!Array.isArray(shelves)) throw new Error('Invalid shelf list');
+      if (currentRequest !== detailRequest) return;
+
+      for (const { id, code, genre } of shelves) {
+        const option = document.createElement('option');
+        option.value = id;
+        option.textContent = `Hylde ${code} – ${genre}`;
+        shelfSelect.append(option);
+      }
+      shelfSelect.value = preferredShelfId;
+      if (shelfSelect.selectedIndex < 0) shelfSelect.value = '';
+      showMessage(shelfStatus, shelves.length ? '' : 'Der er ingen hylder at vælge.');
+      updateApprovalControls();
+    } catch {
+      if (currentRequest !== detailRequest) return;
+      showMessage(shelfStatus);
+      showMessage(shelfError, 'Kunne ikke hente hylderne. Vælg donationen igen for at prøve igen.');
+    }
+  }
 
   function renderDetails(donation) {
     byId('donation-title').textContent = donation.title;
@@ -47,8 +102,9 @@
     details.hidden = false;
   }
 
-  async function showDetails(id, button) {
+  async function showDetails(id, button, preferredShelfId = '') {
     const currentRequest = ++detailRequest;
+    resetApproval();
     for (const choice of rows.querySelectorAll('button')) {
       choice.setAttribute('aria-pressed', String(choice === button));
     }
@@ -59,11 +115,68 @@
       const response = await fetch(`${endpoint}/${encodeURIComponent(id)}`);
       if (!response.ok) throw new Error('Donation unavailable');
       const donation = await response.json();
-      if (currentRequest === detailRequest) renderDetails(donation);
+      if (currentRequest !== detailRequest) return;
+      renderDetails(donation);
+      if (donation.status === 'pending') {
+        donationToApprove = id;
+        approvalForm.hidden = false;
+        loadShelves(currentRequest, preferredShelfId);
+      }
     } catch {
       if (currentRequest === detailRequest) detailsError.hidden = false;
     } finally {
       if (currentRequest === detailRequest) detailsLoading.hidden = true;
+    }
+  }
+
+  function setApproving(value) {
+    approving = value;
+    approvalForm.setAttribute('aria-busy', String(value));
+    updateApprovalControls();
+    for (const button of rows.querySelectorAll('button')) button.disabled = value;
+  }
+
+  async function approveDonation(event) {
+    event.preventDefault();
+    if (approveButton.disabled || !donationToApprove || panel.hidden) return;
+
+    const url = `${endpoint}/${encodeURIComponent(donationToApprove)}/approve`;
+    const shelfId = shelfSelect.value;
+    const retryMessage = 'Kunne ikke godkende donationen. Prøv igen.';
+    let refreshList = false;
+    showMessage(approvalError);
+    showMessage(approvalStatus, 'Godkender donationen…');
+    setApproving(true);
+    try {
+      const response = await fetch(url, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ shelfId }),
+      });
+      if (response.ok) {
+        refreshList = true;
+        showMessage(approvalStatus, 'Donationen er godkendt. Bogen er nu i kataloget.');
+      } else {
+        refreshList = response.status === 404 || response.status === 409;
+        const messages = {
+          400: 'Vælg en gyldig hylde og prøv igen.',
+          401: 'Log ind igen for at godkende donationen.',
+          403: 'Du skal være administrator for at godkende donationen.',
+          404: 'Donationen findes ikke længere.',
+          409: 'Donationen er allerede behandlet.',
+        };
+        showMessage(approvalStatus);
+        showMessage(approvalError, messages[response.status] ?? retryMessage);
+      }
+    } catch {
+      showMessage(approvalStatus);
+      showMessage(approvalError, retryMessage);
+    } finally {
+      setApproving(false);
+    }
+    if (refreshList) {
+      await loadDonations();
+      if (!panel.hidden) (approvalError.hidden ? approvalStatus : approvalError).focus();
     }
   }
 
@@ -86,7 +199,11 @@
       badge.textContent = 'Ny';
       button.append(badge);
     }
-    button.addEventListener('click', () => showDetails(donation.id, button));
+    button.addEventListener('click', () => {
+      showMessage(approvalStatus);
+      showMessage(approvalError);
+      showDetails(donation.id, button);
+    });
     book.append(button);
     const received = document.createElement('time');
     received.dateTime = donation.createdAt;
@@ -117,10 +234,12 @@
   }
 
   async function loadDonations() {
-    if (loadingList) return;
+    if (loadingList || approving) return;
     loadingList = true;
     const selectedId = rows.querySelector('button[aria-pressed="true"]')?.dataset.donationId;
+    const selectedShelfId = shelfSelect.value;
     detailRequest += 1;
+    resetApproval();
     loading.hidden = false;
     list.hidden = true;
     empty.hidden = true;
@@ -145,7 +264,8 @@
         const selected = [...rows.querySelectorAll('button')].find(
           (button) => button.dataset.donationId === selectedId,
         );
-        (selected ?? rows.querySelector('button'))?.click();
+        const choice = selected ?? rows.querySelector('button');
+        if (choice) showDetails(choice.dataset.donationId, choice, selected ? selectedShelfId : '');
       }
     } catch {
       listError.hidden = false;
@@ -157,6 +277,8 @@
 
   tab.addEventListener('click', loadDonations);
   window.addEventListener('focus', loadDonations);
+  shelfSelect.addEventListener('change', updateApprovalControls);
+  approvalForm.addEventListener('submit', approveDonation);
   cover.addEventListener('error', () => {
     cover.hidden = true;
   });
