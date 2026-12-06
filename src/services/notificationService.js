@@ -2,6 +2,8 @@ import mongoose from 'mongoose';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../errors/index.js';
 import * as notificationRepository from '../repositories/notificationRepository.js';
 
+const donationNotification = { audience: 'admin', type: 'new_donation', referenceType: 'donation' };
+
 function allowedAudiences(role) {
   if (role === 'admin') return ['volunteer', 'admin'];
   if (role === 'volunteer') return ['volunteer'];
@@ -78,6 +80,21 @@ export async function list({ role, status = 'open' }) {
 
   const notifications = await notificationRepository.list({ audiences, status });
   return notifications.map(publicNotification);
+}
+
+export function notifyDonation(donation, { session } = {}) {
+  return create(
+    { ...donationNotification, referenceId: donation.id, book: { title: donation.title } },
+    { session },
+  );
+}
+
+export async function closeDonationNotification(donationId, { session } = {}) {
+  if (!mongoose.isObjectIdOrHexString(donationId)) throw new ValidationError('Invalid donation id');
+  await notificationRepository.markHandledByReference(
+    { ...donationNotification, referenceId: donationId },
+    { session },
+  );
 }
 
 export async function markHandled({ role, id }, { session } = {}) {

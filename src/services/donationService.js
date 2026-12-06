@@ -1,6 +1,13 @@
-import { ValidationError } from '../errors/index.js';
-import { create } from '../repositories/donationRepository.js';
+import mongoose from 'mongoose';
+import { NotFoundError, ValidationError } from '../errors/index.js';
+import {
+  create,
+  findByIdWithDonorName,
+  findPending,
+  withDonationTransaction,
+} from '../repositories/donationRepository.js';
 import { ageGroups, bookTypes, genres } from './bookOptions.js';
+import { notifyDonation } from './notificationService.js';
 
 // In the same order as the form, so the error message lists the fields the way they are shown.
 const requiredFields = ['title', 'author', 'genre', 'type', 'ageGroup'];
@@ -86,16 +93,48 @@ function publicDonation(donation) {
 }
 
 // Only the known book fields are read, so a request can never set the status or the donor.
-export async function createDonation({ input, donorId }) {
+export async function createDonation({ input, donorId }, { session } = {}) {
   if (typeof input !== 'object' || input === null || Array.isArray(input)) {
     throw new ValidationError('Invalid donation data');
   }
-  const donation = await create({
-    ...readRequiredFields(input),
-    publicationYear: readPublicationYear(input),
-    description: readOptionalText(input, 'description'),
-    coverUrl: readCoverUrl(input),
-    donor: donorId,
-  });
+  const donation = await create(
+    {
+      ...readRequiredFields(input),
+      publicationYear: readPublicationYear(input),
+      description: readOptionalText(input, 'description'),
+      coverUrl: readCoverUrl(input),
+      donor: donorId,
+    },
+    { session },
+  );
   return publicDonation(donation);
+}
+
+export function submitDonation(input) {
+  return withDonationTransaction(async (session) => {
+    const donation = await createDonation(input, { session });
+    await notifyDonation(donation, { session });
+    return donation;
+  });
+}
+
+export async function listPendingDonations() {
+  const donations = await findPending();
+  return donations.map(({ _id, title, author, status, createdAt }) => ({
+    id: _id.toString(),
+    title,
+    author,
+    status,
+    createdAt,
+  }));
+}
+
+export async function getDonationDetails(donationId) {
+  if (!mongoose.isObjectIdOrHexString(donationId)) throw new ValidationError('Invalid donation id');
+  const donation = await findByIdWithDonorName(donationId);
+  if (!donation) throw new NotFoundError('Donation not found');
+  return {
+    ...publicDonation(donation),
+    donor: donation.donor ? { name: donation.donor.name } : null,
+  };
 }

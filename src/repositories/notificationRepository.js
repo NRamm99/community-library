@@ -26,3 +26,14 @@ export async function markHandled({ id, audiences }, { session } = {}) {
 export async function findById({ id, audiences }, { session } = {}) {
   return Notification.findOne({ _id: id, audience: { $in: audiences } }, null, { session }).lean();
 }
+
+export async function markHandledByReference(
+  { audience, type, referenceType, referenceId },
+  { session } = {},
+) {
+  await Notification.updateMany(
+    { audience, type, referenceType, referenceId, handledAt: null },
+    { $currentDate: { handledAt: true } },
+    { session },
+  );
+}
