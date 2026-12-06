@@ -1,0 +1,190 @@
+{
+  "info": {
+    "name": "Community Library Anonymous Pings API",
+    "description": "BRU-12: use Collection Runner to run these requests in order in one run against a dedicated local test instance with MongoDB running as a replica set. Keep the cookie jar enabled. Prepare test accounts and books locally using the existing library setup: memberEmail/memberPassword must belong to a member who is not the borrower. Set bookId to a book with an active loan at least 30 days old, and recentBookId to a book with an active loan less than 30 days old. Both loans must belong to another test member. There is no API for changing a loan's start date; use local fixtures to prepare the old loan. Do not edit real loans. These requests save one ping per member and active loan. The first ping returns 201 when newly created or 200 if a previous local run already saved it; retrying returns 200 with the same id and createdAt. Ping POST requests have no body. Fill credentials only in your local Postman values and do not export them.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "memberEmail", "value": "" },
+    { "key": "memberPassword", "value": "" },
+    { "key": "bookId", "value": "" },
+    { "key": "recentBookId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Ping without login",
+      "protocolProfileBehavior": { "disableCookies": true },
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/books/{{bookId}}/pings"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Requires authentication without revealing a borrower', () => {",
+              "  pm.response.to.have.status(401);",
+              "  pm.expect(pm.response.json()).to.have.all.keys('error');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Log in as the member requesting the book",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/login",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{{loginBody}}",
+          "options": { "raw": { "language": "json" } }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set('loginBody', JSON.stringify({",
+              "  email: pm.variables.get('memberEmail'),",
+              "  password: pm.variables.get('memberPassword')",
+              "}));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.test('Returns a session', () => pm.response.to.have.status(200));"]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Check that the old loan can be pinged",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/books/{{bookId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Shows an eligible loan without its borrower', () => {",
+              "  pm.response.to.have.status(200);",
+              "  const book = pm.response.json();",
+              "  pm.expect(book.status).to.eql('on_loan');",
+              "  pm.expect(book.canPing).to.eql(true);",
+              "  ['borrower', 'borrowerId', 'borrowerName', 'borrowerEmail'].forEach((field) => pm.expect(book).to.not.have.property(field));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Send an anonymous ping for the eligible loan",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/books/{{bookId}}/pings"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Creates or reuses one ping without disclosing any identity', () => {",
+              "  pm.expect(pm.response.code).to.be.oneOf([201, 200]);",
+              "  const ping = pm.response.json();",
+              "  pm.expect(ping).to.have.all.keys('id', 'createdAt');",
+              "  pm.expect(ping.id).to.match(/^[0-9a-f]{24}$/i);",
+              "  pm.expect(ping.createdAt).to.eql(new Date(ping.createdAt).toISOString());",
+              "  pm.variables.set('savedPingId', ping.id);",
+              "  pm.variables.set('savedPingCreatedAt', ping.createdAt);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Retry the same anonymous ping",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/books/{{bookId}}/pings"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns the same ping instead of creating a second document', () => {",
+              "  pm.response.to.have.status(200);",
+              "  const ping = pm.response.json();",
+              "  pm.expect(ping).to.have.all.keys('id', 'createdAt');",
+              "  pm.expect(ping.id).to.eql(pm.variables.get('savedPingId'));",
+              "  pm.expect(ping.createdAt).to.eql(pm.variables.get('savedPingCreatedAt'));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject a ping for a recent loan",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/books/{{recentBookId}}/pings"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Rejects an ineligible loan without disclosing any identity', () => {",
+              "  pm.response.to.have.status(409);",
+              "  const error = pm.response.json();",
+              "  pm.expect(error).to.have.all.keys('error');",
+              "  pm.expect(error.error).to.be.a('string');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject a malformed book id",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/books/not-an-id/pings"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Rejects malformed input without disclosing any identity', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json()).to.have.all.keys('error');",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

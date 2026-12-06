@@ -47,6 +47,10 @@ export async function findActiveLoanDateByBook(bookId) {
   return loan?.loanedAt;
 }
 
+export async function findActiveLoanForPing(bookId) {
+  return Loan.findOne({ book: bookId, active: true }).select('borrower loanedAt').lean();
+}
+
 function withBookAndBorrower(query) {
   return query.populate('book', 'title author').populate('borrower', 'name').lean();
 }

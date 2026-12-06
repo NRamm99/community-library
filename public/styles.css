@@ -322,14 +322,35 @@ body {
   cursor: not-allowed;
 }
 
+.ping-button[aria-busy='true'] {
+  cursor: progress;
+}
+
+.ping-guidance {
+  margin: 16px 0 0;
+  color: var(--color-muted);
+}
+
+.ping-button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
 .borrow-error,
-.borrow-confirmation {
+.borrow-confirmation,
+.ping-error,
+.ping-confirmation {
   margin: 12px 0 0;
   font-weight: 650;
 }
 
-.borrow-error {
+.borrow-error,
+.ping-error {
   color: #9b1c1c;
+}
+
+.ping-confirmation:empty {
+  margin: 0;
 }
 
 .book-description {
