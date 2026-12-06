@@ -1,4 +1,4 @@
-import { within } from '@testing-library/dom';
+import { fireEvent, within } from '@testing-library/dom';
 import { JSDOM } from 'jsdom';
 import request from 'supertest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -43,6 +43,14 @@ async function openMyLoansPage(fetchApi = api()) {
   const script = page.window.document.querySelector('script[src="/mine-laan.js"]');
   expect(script?.defer).toBe(true);
   const { text } = await request(app).get('/mine-laan.js').expect(200);
+  const { HTMLDialogElement } = page.window;
+  HTMLDialogElement.prototype.showModal ??= function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close ??= function () {
+    this.open = false;
+    this.dispatchEvent(new page.window.Event('close'));
+  };
   page.window.fetch = fetchApi;
   page.window.eval(text);
 
@@ -122,10 +130,20 @@ describe('my loans page', () => {
       within(table)
         .getAllByRole('columnheader')
         .map((cell) => cell.textContent),
-    ).toEqual(['Bog', 'Lånt den', 'Fast hyldeplads']);
+    ).toEqual(['Bog', 'Lånt den', 'Fast hyldeplads', 'Handlinger']);
     expect(rowTexts(table)).toEqual([
-      ['Månen over Møllegade Sofie Holm', longDate(maanen.loanedAt), 'Hylde A03 – Romaner'],
-      ['Natten har øjne Lea Nørgaard', longDate(natten.loanedAt), 'Ingen hyldeplads registreret'],
+      [
+        'Månen over Møllegade Sofie Holm',
+        longDate(maanen.loanedAt),
+        'Hylde A03 – Romaner',
+        'Meld problem',
+      ],
+      [
+        'Natten har øjne Lea Nørgaard',
+        longDate(natten.loanedAt),
+        'Ingen hyldeplads registreret',
+        'Meld problem',
+      ],
     ]);
   });
 
@@ -181,5 +199,143 @@ describe('my loans page', () => {
     expect(within(table).getByText(title)).toBeTruthy();
     expect(table.querySelector('img, b')).toBeNull();
     expect(page.window.hacked).toBeUndefined();
+  });
+});
+
+// ASSUMPTION: POST /api/loans/:loanId/reports returns 201 after saving the report.
+function reportApi(reportAnswer = () => new Response(null, { status: 201 })) {
+  const answers = api();
+  return vi.fn((url, options) => (options?.method === 'POST' ? reportAnswer() : answers(url)));
+}
+
+async function openReportDialog(screen, title = natten.title) {
+  const bookLink = await screen.findByRole('link', { name: title });
+  const row = within(bookLink.closest('tr'));
+  fireEvent.click(row.getByRole('button', { name: 'Meld problem' }));
+  const dialog = screen.getByRole('dialog', { name: 'Meld problem' });
+  expect(dialog.open).toBe(true);
+  return within(dialog);
+}
+
+function submittedReports(fetchApi) {
+  return fetchApi.mock.calls.filter(([, options]) => options?.method === 'POST');
+}
+
+describe('loan problem dialog', () => {
+  it('shows the selected book, the four choices and an optional note', async () => {
+    const fetchApi = reportApi();
+    const screen = await openMyLoansPage(fetchApi);
+    const dialog = await openReportDialog(screen);
+
+    expect(dialog.getByText(natten.title)).toBeTruthy();
+    expect(dialog.getAllByRole('radio')).toEqual([
+      dialog.getByRole('radio', { name: 'Mistet' }),
+      dialog.getByRole('radio', { name: 'Ødelagt' }),
+      dialog.getByRole('radio', { name: 'I stykker ved udlån' }),
+      dialog.getByRole('radio', { name: 'Slidt' }),
+    ]);
+    const note = dialog.getByRole('textbox', { name: 'Note (valgfri)' });
+    expect(note.required).toBe(false);
+    expect(note.maxLength).toBe(2000);
+    expect(dialog.getByRole('button', { name: 'Send melding' }).disabled).toBe(true);
+    expect(submittedReports(fetchApi)).toHaveLength(0);
+  });
+
+  it.each([
+    ['Mistet', 'lost_by_borrower', '  Bogen blev væk.  ', { note: 'Bogen blev væk.' }],
+    ['Ødelagt', 'damaged_by_borrower', '', {}],
+    ['I stykker ved udlån', 'damaged_at_loan', '   ', {}],
+    ['Slidt', 'worn_out', 'Omslaget er slidt.', { note: 'Omslaget er slidt.' }],
+  ])(
+    'sends %s for the selected loan and shows confirmation',
+    async (label, type, note, payload) => {
+      const fetchApi = reportApi();
+      const screen = await openMyLoansPage(fetchApi);
+      const dialog = await openReportDialog(screen);
+
+      fireEvent.click(dialog.getByRole('radio', { name: label }));
+      fireEvent.input(dialog.getByRole('textbox', { name: 'Note (valgfri)' }), {
+        target: { value: note },
+      });
+      fireEvent.click(dialog.getByRole('button', { name: 'Send melding' }));
+
+      await shownText(dialog, 'Din melding er gemt');
+      expect(submittedReports(fetchApi)).toEqual([
+        [
+          '/api/loans/loan-2/reports',
+          expect.objectContaining({
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ type, ...payload }),
+          }),
+        ],
+      ]);
+    },
+  );
+
+  it.each([
+    ['an HTTP error', () => new Response(null, { status: 409 })],
+    ['a network error', () => Promise.reject(new Error('Network unavailable'))],
+  ])('preserves the form and allows a retry after %s', async (_label, fail) => {
+    const answer = vi.fn(fail);
+    const fetchApi = reportApi(answer);
+    const screen = await openMyLoansPage(fetchApi);
+    const dialog = await openReportDialog(screen);
+    const choice = dialog.getByRole('radio', { name: 'Slidt' });
+    const note = dialog.getByRole('textbox', { name: 'Note (valgfri)' });
+    const send = dialog.getByRole('button', { name: 'Send melding' });
+
+    fireEvent.click(choice);
+    fireEvent.input(note, { target: { value: 'Ryggen er løs.' } });
+    fireEvent.click(send);
+
+    await shownText(dialog, 'Kunne ikke gemme din melding. Prøv igen.');
+    expect(choice.checked).toBe(true);
+    expect(note.value).toBe('Ryggen er løs.');
+    expect(send.disabled).toBe(false);
+
+    answer.mockImplementationOnce(() => new Response(null, { status: 201 }));
+    fireEvent.click(send);
+    await shownText(dialog, 'Din melding er gemt');
+    expect(submittedReports(fetchApi)).toHaveLength(2);
+  });
+
+  it('submits only once while waiting and confirms after the response', async () => {
+    const { promise, resolve } = Promise.withResolvers();
+    const fetchApi = reportApi(() => promise);
+    const screen = await openMyLoansPage(fetchApi);
+    const dialog = await openReportDialog(screen);
+
+    fireEvent.click(dialog.getByRole('radio', { name: 'Mistet' }));
+    const send = dialog.getByRole('button', { name: 'Send melding' });
+    fireEvent.click(send);
+    expect(send.disabled).toBe(true);
+    fireEvent.submit(send.form);
+    expect(submittedReports(fetchApi)).toHaveLength(1);
+    expect(dialog.queryByRole('status')).toBeNull();
+
+    resolve(new Response(null, { status: 201 }));
+    await shownText(dialog, 'Din melding er gemt');
+  });
+
+  it('returns focus on close and clears the previous report when opened for another loan', async () => {
+    const screen = await openMyLoansPage(reportApi());
+    const dialog = await openReportDialog(screen);
+    fireEvent.click(dialog.getByRole('radio', { name: 'Slidt' }));
+    fireEvent.input(dialog.getByRole('textbox', { name: 'Note (valgfri)' }), {
+      target: { value: 'Ryggen er løs.' },
+    });
+    fireEvent.click(dialog.getByRole('button', { name: 'Annuller' }));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    const row = within(screen.getByRole('link', { name: natten.title }).closest('tr'));
+    expect(page.window.document.activeElement).toBe(
+      row.getByRole('button', { name: 'Meld problem' }),
+    );
+
+    const reopened = await openReportDialog(screen, maanen.title);
+    expect(reopened.getByText(maanen.title)).toBeTruthy();
+    expect(reopened.getAllByRole('radio').every((radio) => !radio.checked)).toBe(true);
+    expect(reopened.getByRole('textbox', { name: 'Note (valgfri)' }).value).toBe('');
   });
 });
