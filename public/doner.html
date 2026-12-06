@@ -9,7 +9,7 @@
     <script src="/doner.js" defer></script>
   </head>
   <body>
-    <header class="site-header">
+    <header class="site-header donation-header">
       <div class="container header-content">
         <h1 class="logo"><a href="/">Bogreolen</a></h1>
         <form
@@ -58,29 +58,69 @@
       <h2>Donér en bog</h2>
       <p class="donation-lead">Bogen får en hyldeplads, hvis en administrator godkender den.</p>
 
-      <p id="donation-sent" class="donation-sent" role="status" hidden>Sendt til godkendelse</p>
+      <p id="donation-sent" class="donation-sent" role="status" tabindex="-1" hidden>
+        Sendt til godkendelse
+      </p>
 
-      <section class="donation-add" aria-labelledby="donation-add-heading">
-        <h3 id="donation-add-heading">Kan du ikke finde den?</h3>
-        <button id="donation-add" type="button" class="secondary-button">Tilføj bog</button>
+      <section class="donation-lookup" aria-labelledby="donation-lookup-heading">
+        <h3 id="donation-lookup-heading">Find din bog</h3>
+        <form
+          id="donation-search"
+          class="donation-search"
+          role="search"
+          aria-labelledby="donation-lookup-heading"
+          novalidate
+        >
+          <label for="donation-query">Titel, forfatter eller ISBN</label>
+          <div class="donation-search-controls">
+            <input
+              id="donation-query"
+              type="search"
+              name="q"
+              placeholder="F.eks. Den lille prins"
+              aria-describedby="donation-search-error"
+              minlength="2"
+              maxlength="100"
+              required
+            />
+            <button type="submit" class="primary-button">Søg</button>
+          </div>
+        </form>
+        <button id="donation-add" type="button" class="secondary-button">Udfyld manuelt</button>
+        <p id="donation-search-status" class="donation-search-status" role="status"></p>
+        <p id="donation-search-error" class="form-error" role="alert" hidden></p>
       </section>
 
-      <form id="donation-form" class="donation-form" novalidate hidden>
+      <ul id="donation-results" class="donation-results" aria-label="Søgeresultater" hidden></ul>
+      <template id="donation-result-template">
+        <li class="donation-result">
+          <div class="donation-result-cover">
+            <img alt="" loading="lazy" referrerpolicy="no-referrer" hidden />
+          </div>
+          <div class="donation-result-content">
+            <p class="donation-result-title"></p>
+            <p class="donation-result-author"></p>
+            <button type="button" class="secondary-button">Vælg bog</button>
+          </div>
+        </li>
+      </template>
+
+      <form id="donation-form" class="donation-form" aria-label="Bogoplysninger" novalidate hidden>
         <p id="donation-error" class="form-error" role="alert" hidden></p>
         <div class="donation-grid">
           <div class="donation-field">
             <label for="donation-title">Titel</label>
-            <input id="donation-title" name="title" type="text" maxlength="200" />
+            <input id="donation-title" name="title" type="text" maxlength="200" required />
             <p id="donation-title-error" class="field-error" hidden></p>
           </div>
           <div class="donation-field">
             <label for="donation-author">Forfatter</label>
-            <input id="donation-author" name="author" type="text" maxlength="200" />
+            <input id="donation-author" name="author" type="text" maxlength="200" required />
             <p id="donation-author-error" class="field-error" hidden></p>
           </div>
           <div class="donation-field">
             <label for="donation-genre">Genre</label>
-            <select id="donation-genre" name="genre">
+            <select id="donation-genre" name="genre" required>
               <option value="">Vælg genre</option>
               <option value="Billedbog">Billedbog</option>
               <option value="Krimi">Krimi</option>
@@ -92,7 +132,7 @@
           </div>
           <div class="donation-field">
             <label for="donation-age-group">Aldersgruppe</label>
-            <select id="donation-age-group" name="ageGroup">
+            <select id="donation-age-group" name="ageGroup" required>
               <option value="">Vælg aldersgruppe</option>
               <option value="Børn">Børn</option>
               <option value="Unge">Unge</option>
@@ -102,7 +142,7 @@
           </div>
           <div class="donation-field">
             <label for="donation-type">Bogtype</label>
-            <select id="donation-type" name="type">
+            <select id="donation-type" name="type" required>
               <option value="">Vælg bogtype</option>
               <option value="fiction">Fiktion</option>
               <option value="nonfiction">Fakta</option>
@@ -123,21 +163,27 @@
             <textarea
               id="donation-description"
               name="description"
-              rows="5"
+              rows="2"
               maxlength="2000"
             ></textarea>
           </div>
-          <div class="donation-field donation-field-wide">
-            <label for="donation-cover"> Forside <span class="optional-tag">Valgfri</span> </label>
-            <input
-              id="donation-cover"
-              name="coverUrl"
-              type="url"
-              maxlength="500"
-              placeholder="https://"
-            />
-            <p id="donation-cover-error" class="field-error" hidden></p>
-          </div>
+          <fieldset class="donation-cover donation-field-wide">
+            <legend>Forside <span class="optional-tag">Valgfri</span></legend>
+            <details id="donation-cover-options" class="donation-cover-options">
+              <summary class="secondary-button">Tilføj billede</summary>
+              <div class="donation-field">
+                <label for="donation-cover">Link til forside</label>
+                <input
+                  id="donation-cover"
+                  name="coverUrl"
+                  type="url"
+                  maxlength="500"
+                  placeholder="https://"
+                />
+                <p id="donation-cover-error" class="field-error" hidden></p>
+              </div>
+            </details>
+          </fieldset>
         </div>
         <button type="submit" class="primary-button">Send til godkendelse</button>
       </form>

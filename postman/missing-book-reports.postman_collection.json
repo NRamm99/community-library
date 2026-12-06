@@ -1,0 +1,212 @@
+{
+  "info": {
+    "name": "Community Library Missing Book Reports",
+    "description": "Run in order against a local test instance with cookies enabled. Set memberEmail and memberPassword for a local test account and bookId to a fresh available book. The run leaves that book reported missing.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "memberEmail",
+      "value": ""
+    },
+    {
+      "key": "memberPassword",
+      "value": ""
+    },
+    {
+      "key": "bookId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Log in as member",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{{loginBody}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set('loginBody', JSON.stringify({",
+              "  email: pm.variables.get('memberEmail'),",
+              "  password: pm.variables.get('memberPassword')",
+              "}));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.test('Returns a session', () => pm.response.to.have.status(200));"]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Report an unknown book",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/books/{{unknownBookId}}/reports",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"type\":\"not_on_shelf\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const id = pm.variables.replaceIn('{{$randomUUID}}').replace(/-/g, '').slice(0, 24);",
+              "pm.variables.set('unknownBookId', id);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 404 for an unknown book', () => {",
+              "  pm.response.to.have.status(404);",
+              "  pm.expect(pm.response.json()).to.eql({ error: 'Book not found' });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Report the available book missing",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/books/{{bookId}}/reports",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"type\":\"not_on_shelf\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Creates a report without member details', () => {",
+              "  pm.response.to.have.status(201);",
+              "  const report = pm.response.json();",
+              "  pm.expect(report).to.have.all.keys('id', 'bookId', 'type', 'createdAt');",
+              "  pm.expect(report.bookId).to.eql(pm.variables.get('bookId'));",
+              "  pm.expect(report.type).to.eql('not_on_shelf');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Report the same book again",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/books/{{bookId}}/reports",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"type\":\"not_on_shelf\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns a conflict for a repeated report', () => {",
+              "  pm.response.to.have.status(409);",
+              "  pm.expect(pm.response.json()).to.eql({ error: 'Book is not available' });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read the reported book",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/books/{{bookId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Shows the canonical missing status', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().status).to.eql('reported_missing');",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

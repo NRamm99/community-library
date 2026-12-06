@@ -1,4 +1,8 @@
-import { borrowBook as borrow, listMyLoans as listLoansOf } from '../services/loanService.js';
+import {
+  borrowBook as borrow,
+  listMyLoans as listLoansOf,
+  returnLoan as returnOwnLoan,
+} from '../services/loanService.js';
 
 export async function borrowBook(req, res) {
   const loan = await borrow({
@@ -12,4 +16,9 @@ export async function borrowBook(req, res) {
 export async function listMyLoans(req, res) {
   const loans = await listLoansOf(req.user.id);
   res.set('Cache-Control', 'no-store').status(200).json(loans);
+}
+
+export async function returnLoan(req, res) {
+  const loan = await returnOwnLoan({ loanId: req.params.loanId, userId: req.user.id });
+  res.status(200).json(loan);
 }

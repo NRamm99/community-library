@@ -1,8 +1,11 @@
-import { ConflictError, NotFoundError } from '../errors/index.js';
-import { findById, markOnLoan } from '../repositories/bookRepository.js';
+import mongoose from 'mongoose';
+import { ConflictError, NotFoundError, ValidationError } from '../errors/index.js';
+import { findById, markAvailable, markOnLoan } from '../repositories/bookRepository.js';
 import {
+  closeActiveLoan,
   create,
   findActiveByBorrower,
+  findByIdForBorrower,
   prepareLoans,
   withTransaction,
 } from '../repositories/loanRepository.js';
@@ -50,4 +53,23 @@ export async function borrowBook({ bookId, userId, role }) {
     throw new NotFoundError('Book not found');
   }
   throw new ConflictError('Book is not available');
+}
+
+export async function returnLoan({ loanId, userId }) {
+  if (!mongoose.isObjectIdOrHexString(loanId)) throw new ValidationError('Invalid loan id');
+
+  const loan = await withTransaction(async (session) => {
+    const lookup = { loanId, borrowerId: userId };
+    const currentLoan = await findByIdForBorrower(lookup, { session });
+    if (!currentLoan) throw new NotFoundError('Loan not found');
+    if (!currentLoan.active) throw new ConflictError('Loan already returned');
+
+    const closedLoan = await closeActiveLoan({ ...lookup, returnedAt: new Date() }, { session });
+    if (!closedLoan) throw new ConflictError('Loan already returned');
+    if (!(await markAvailable(closedLoan.book, { session }))) {
+      throw new ConflictError('Book is not on loan');
+    }
+    return closedLoan;
+  });
+  return publicLoan(loan);
 }

@@ -1,14 +1,15 @@
 {
   "info": {
     "name": "Community Library Loans API",
-    "description": "Run in order against a local test instance with MongoDB running as a replica set. Set memberEmail and memberPassword for a test account. Set bookId to the ID of an available test book. The run lends that book, so reset its status to available before running again.",
+    "description": "Run in order against a local test instance with MongoDB running as a replica set and cookies enabled. Set memberEmail and memberPassword for a test account and bookId to the ID of an available test book. The run borrows and returns the book, leaving it available. Each run adds an entry to the loan history.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     { "key": "baseUrl", "value": "http://localhost:3000" },
     { "key": "memberEmail", "value": "" },
     { "key": "memberPassword", "value": "" },
-    { "key": "bookId", "value": "" }
+    { "key": "bookId", "value": "" },
+    { "key": "loanId", "value": "" }
   ],
   "item": [
     {
@@ -120,11 +121,13 @@
               "pm.test('Returns the new loan without the borrower', () => {",
               "  pm.response.to.have.status(201);",
               "  const loan = pm.response.json();",
+              "  pm.expect(loan.id).to.be.a('string');",
               "  pm.expect(loan.bookId).to.eql(pm.variables.get('bookId'));",
               "  pm.expect(loan.loanedAt).to.be.a('string');",
               "  pm.expect(loan.returnedAt).to.eql(null);",
               "  pm.expect(loan.active).to.eql(true);",
               "  pm.expect(loan).to.not.have.property('borrower');",
+              "  pm.collectionVariables.set('loanId', loan.id);",
               "});"
             ]
           }
@@ -197,6 +200,126 @@
               "  pm.expect(book.pingAvailableFrom).to.be.a('string');",
               "  pm.expect(book.pingAvailableFrom).to.eql(new Date(book.pingAvailableFrom).toISOString());",
               "  pm.expect(book).to.not.have.property('borrower');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Return an unknown loan",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/loans/{{unknownLoanId}}/return"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const id = pm.variables.replaceIn('{{$randomUUID}}').replace(/-/g, '').slice(0, 24);",
+              "pm.variables.set('unknownLoanId', id);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 404 for an unknown loan', () => {",
+              "  pm.response.to.have.status(404);",
+              "  pm.expect(pm.response.json()).to.eql({ error: 'Loan not found' });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Return the borrowed book",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/loans/{{loanId}}/return"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns the closed loan without the borrower', () => {",
+              "  pm.response.to.have.status(200);",
+              "  const loan = pm.response.json();",
+              "  pm.expect(loan).to.have.all.keys('id', 'bookId', 'loanedAt', 'returnedAt', 'active');",
+              "  pm.expect(loan.id).to.eql(pm.collectionVariables.get('loanId'));",
+              "  pm.expect(loan.bookId).to.eql(pm.variables.get('bookId'));",
+              "  pm.expect(loan.active).to.eql(false);",
+              "  pm.expect(loan.returnedAt).to.be.a('string');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Return the same loan again",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/loans/{{loanId}}/return"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 409 for a closed loan', () => {",
+              "  pm.response.to.have.status(409);",
+              "  pm.expect(pm.response.json()).to.eql({ error: 'Loan already returned' });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List my loans after the return",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/me/loans"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Omits the closed loan from the active loans', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().map(({ id }) => id)).to.not.include(pm.collectionVariables.get('loanId'));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Show the returned book",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/books/{{bookId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Shows the book as available', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().status).to.eql('available');",
               "});"
             ]
           }
