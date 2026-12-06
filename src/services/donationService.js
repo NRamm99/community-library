@@ -1,5 +1,6 @@
-import { ValidationError } from '../errors/index.js';
-import { create } from '../repositories/donationRepository.js';
+import mongoose from 'mongoose';
+import { NotFoundError, ValidationError } from '../errors/index.js';
+import { create, findByIdWithDonorName, findPending } from '../repositories/donationRepository.js';
 import { ageGroups, bookTypes, genres } from './bookOptions.js';
 
 // In the same order as the form, so the error message lists the fields the way they are shown.
@@ -98,4 +99,25 @@ export async function createDonation({ input, donorId }) {
     donor: donorId,
   });
   return publicDonation(donation);
+}
+
+export async function listPendingDonations() {
+  const donations = await findPending();
+  return donations.map(({ _id, title, author, status, createdAt }) => ({
+    id: _id.toString(),
+    title,
+    author,
+    status,
+    createdAt,
+  }));
+}
+
+export async function getDonationDetails(donationId) {
+  if (!mongoose.isObjectIdOrHexString(donationId)) throw new ValidationError('Invalid donation id');
+  const donation = await findByIdWithDonorName(donationId);
+  if (!donation) throw new NotFoundError('Donation not found');
+  return {
+    ...publicDonation(donation),
+    donor: donation.donor ? { name: donation.donor.name } : null,
+  };
 }

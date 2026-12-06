@@ -13,3 +13,13 @@ export async function create(fields) {
     throw error;
   }
 }
+
+export async function findPending() {
+  return Donation.find({ status: 'pending' }, 'title author status createdAt')
+    .sort({ createdAt: -1, _id: -1 })
+    .lean();
+}
+
+export async function findByIdWithDonorName(id) {
+  return Donation.findById(id).populate('donor', 'name -_id').lean();
+}
