@@ -5,9 +5,11 @@
   const tabs = [...document.querySelectorAll('.administration-tabs button')];
   const membersTab = document.querySelector('#members-tab');
   const booksTab = document.querySelector('#books-tab');
+  const donationsTab = document.querySelector('#donations-tab');
   const members = document.querySelector('.members');
   const memberDetails = document.querySelector('#member-details');
   const panel = document.querySelector('#admin-books');
+  const donations = document.querySelector('#admin-donations');
   const table = document.querySelector('#books-table');
   const loadingMessage = document.querySelector('#books-loading');
   const loadError = document.querySelector('#books-error');
@@ -107,6 +109,7 @@
     members.hidden = tab !== membersTab;
     memberDetails.hidden = tab !== membersTab || !memberDetailsWereVisible;
     panel.hidden = tab !== booksTab;
+    donations.hidden = tab !== donationsTab;
     if (tab === booksTab && !loaded && !loading) loadBooks();
   }
 

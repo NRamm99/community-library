@@ -1236,6 +1236,119 @@ body {
   overflow-x: auto;
 }
 
+.admin-donations-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+  margin-top: 24px;
+}
+
+.admin-donations-list,
+.admin-donation-details {
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+}
+
+.admin-donations-list {
+  overflow: hidden;
+}
+
+.admin-donations-list table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.admin-donations-list th {
+  padding: 12px 16px;
+  background: var(--color-navigation);
+  color: var(--color-navigation-text);
+  text-align: left;
+}
+
+.admin-donations-list td {
+  border-top: 1px solid var(--color-border);
+}
+
+.admin-donations-list time {
+  display: block;
+  padding: 12px 16px;
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+
+.admin-donations-list button {
+  display: grid;
+  width: 100%;
+  gap: 4px;
+  padding: 12px 16px;
+  border: 0;
+  border-inline-start: 3px solid transparent;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.admin-donations-list button:hover,
+.admin-donations-list button[aria-pressed='true'] {
+  border-inline-start-color: var(--color-primary);
+  background: var(--color-header);
+}
+
+.admin-donations-list button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+.admin-donations-list button span,
+.admin-donation-details header p,
+.admin-donation-details dt {
+  color: var(--color-muted);
+}
+
+.admin-donation-details {
+  padding: 24px;
+  overflow-wrap: anywhere;
+}
+
+.admin-donation-details header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.admin-donation-details img {
+  width: 52px;
+  height: 78px;
+  object-fit: contain;
+}
+
+.admin-donation-details h2,
+.admin-donation-details header p,
+.admin-donation-details dd {
+  margin: 0;
+}
+
+.admin-donation-details dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  gap: 12px;
+  margin: 16px 0 0;
+}
+
+#admin-donations [role='alert'] {
+  color: #9b1c1c;
+}
+
+@media (max-width: 760px) {
+  .admin-donations-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .admin-book-form {
   margin: 24px;
 }
