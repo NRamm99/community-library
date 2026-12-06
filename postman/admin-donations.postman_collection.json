@@ -1,0 +1,271 @@
+{
+  "info": {
+    "name": "Community Library Admin Donations",
+    "description": "Run in order against a local test instance with cookies enabled. Set adminEmail, adminPassword, memberEmail and memberPassword for local test accounts, and donationId to a known pending test donation with a donor. The run only reads donations.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "adminEmail",
+      "value": ""
+    },
+    {
+      "key": "adminPassword",
+      "value": ""
+    },
+    {
+      "key": "memberEmail",
+      "value": ""
+    },
+    {
+      "key": "memberPassword",
+      "value": ""
+    },
+    {
+      "key": "donationId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "List donations without login",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/admin/donations"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 401', () => {",
+              "  pm.response.to.have.status(401);",
+              "  pm.expect(pm.response.json()).to.eql({ error: 'Authentication required' });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      }
+    },
+    {
+      "name": "Log in as admin",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{{loginBody}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set('loginBody', JSON.stringify({",
+              "  email: pm.variables.get('adminEmail'),",
+              "  password: pm.variables.get('adminPassword')",
+              "}));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.test('Returns a session', () => pm.response.to.have.status(200));"]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List pending donations",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/admin/donations"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Lists pending donations without donor information', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store');",
+              "  const donations = pm.response.json();",
+              "  pm.expect(donations.map(({ id }) => id)).to.include(pm.variables.get('donationId'));",
+              "  donations.forEach((donation) => {",
+              "    pm.expect(donation).to.have.all.keys('id', 'title', 'author', 'status', 'createdAt');",
+              "    pm.expect(donation.status).to.eql('pending');",
+              "  });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read the test donation",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/admin/donations/{{donationId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Shows the selected donation and donor name', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store');",
+              "  const donation = pm.response.json();",
+              "  pm.expect(donation.id).to.eql(pm.variables.get('donationId'));",
+              "  pm.expect(donation).to.have.all.keys('id', 'title', 'author', 'genre', 'type', 'ageGroup', 'publicationYear', 'description', 'coverUrl', 'status', 'createdAt', 'donor');",
+              "  pm.expect(donation.donor).to.have.all.keys('name');",
+              "  pm.expect(donation.donor.name).to.be.a('string');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read an unknown donation",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/admin/donations/{{unknownDonationId}}"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const id = pm.variables.replaceIn('{{$randomUUID}}').replace(/-/g, '').slice(0, 24);",
+              "pm.variables.set('unknownDonationId', id);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 404 for an unknown donation', () => {",
+              "  pm.response.to.have.status(404);",
+              "  pm.expect(pm.response.json()).to.eql({ error: 'Donation not found' });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Log in as member",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{{loginBody}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set('loginBody', JSON.stringify({",
+              "  email: pm.variables.get('memberEmail'),",
+              "  password: pm.variables.get('memberPassword')",
+              "}));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.test('Returns a session', () => pm.response.to.have.status(200));"]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List donations as a member",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/admin/donations"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 403', () => {",
+              "  pm.response.to.have.status(403);",
+              "  pm.expect(pm.response.json()).to.eql({ error: 'Insufficient permissions' });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read a donation as a member",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/admin/donations/{{donationId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 403', () => {",
+              "  pm.response.to.have.status(403);",
+              "  pm.expect(pm.response.json()).to.eql({ error: 'Insufficient permissions' });",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

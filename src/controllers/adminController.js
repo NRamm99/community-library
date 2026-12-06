@@ -1,6 +1,8 @@
 import { fileURLToPath } from 'node:url';
 import { changeMemberRole, getMemberDetails, listMembers } from '../services/memberService.js';
 import { listAdminBooks, updateBook } from '../services/adminBookService.js';
+import { getAdminLoan, listAdminLoans } from '../services/adminLoanService.js';
+import { getDonationDetails, listPendingDonations } from '../services/donationService.js';
 
 const administrationView = fileURLToPath(new URL('../views/administration.html', import.meta.url));
 
@@ -20,6 +22,26 @@ export async function listUsers(_req, res) {
 export async function showUser(req, res) {
   const member = await getMemberDetails(req.params.userId);
   res.set('Cache-Control', 'no-store').status(200).json(member);
+}
+
+export async function listDonations(_req, res) {
+  const donations = await listPendingDonations();
+  res.set('Cache-Control', 'no-store').status(200).json(donations);
+}
+
+export async function showDonation(req, res) {
+  const donation = await getDonationDetails(req.params.donationId);
+  res.set('Cache-Control', 'no-store').status(200).json(donation);
+}
+
+export async function listLoans(_req, res) {
+  const loans = await listAdminLoans();
+  res.set('Cache-Control', 'no-store').status(200).json(loans);
+}
+
+export async function showLoan(req, res) {
+  const loan = await getAdminLoan(req.params.loanId);
+  res.set('Cache-Control', 'no-store').status(200).json(loan);
 }
 
 export async function listBooks(_req, res) {

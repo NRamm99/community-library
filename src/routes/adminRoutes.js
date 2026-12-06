@@ -4,8 +4,12 @@ import {
   checkAdminAccess,
   editBook,
   listBooks,
+  listDonations,
+  listLoans,
   listUsers,
   showAdministration,
+  showDonation,
+  showLoan,
   showUser,
 } from '../controllers/adminController.js';
 import { requireAuth } from '../middleware/requireAuth.js';
@@ -17,6 +21,10 @@ router.get('/', checkAdminAccess);
 router.get('/administration', showAdministration);
 router.get('/users', listUsers);
 router.get('/users/:userId', showUser);
+router.get('/donations', listDonations);
+router.get('/donations/:donationId', showDonation);
+router.get('/loans', listLoans);
+router.get('/loans/:loanId', showLoan);
 router.get('/books', listBooks);
 router.patch('/books/:bookId', editBook);
 router.patch('/users/:userId/role', changeRole);
