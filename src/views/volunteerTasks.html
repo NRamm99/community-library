@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="da">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Frivilligopgaver – Bogreolen</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/volunteer-tasks.css" />
+    <script src="/navigation.js" defer></script>
+    <script src="/volunteer-tasks.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-content">
+        <h1 class="logo"><a href="/">Bogreolen</a></h1>
+        <form
+          class="site-search"
+          role="search"
+          aria-label="Søg i kataloget"
+          action="/"
+          method="get"
+        >
+          <input
+            id="catalog-search"
+            type="search"
+            name="q"
+            aria-label="Søg efter titel, forfatter eller emne"
+            placeholder="Søg efter titel, forfatter eller emne"
+          />
+          <button type="submit" aria-label="Søg">
+            <span class="search-icon" aria-hidden="true"></span>
+          </button>
+        </form>
+        <nav class="member-navigation" aria-label="Medlemsfunktioner">
+          <a href="/doner">Donér en bog</a>
+          <a class="loans-link" href="/mine-laan">Mine lån</a>
+          <a data-session-link="login" href="/login" hidden>Log ind</a>
+          <button data-session-link="logout" type="button" hidden>Log ud</button>
+          <span id="logout-error" role="alert" hidden>Kunne ikke logge ud. Prøv igen.</span>
+        </nav>
+      </div>
+      <div class="navigation-bar">
+        <div class="container navigation-content">
+          <nav class="catalog-navigation" aria-label="Bogkategorier">
+            <a href="/">Alle bøger</a>
+            <a href="/?bookType=fiction">Skønlitteratur</a>
+            <a href="/?bookType=nonfiction">Faglitteratur</a>
+            <a href="/?ageGroup=B%C3%B8rn">Børnebøger</a>
+            <a href="/?ageGroup=Unge">Ungdomsbøger</a>
+          </nav>
+          <nav class="staff-navigation" aria-label="Frivillig og administration" hidden>
+            <a href="/frivillig" data-role-link="volunteer" aria-current="page" hidden>Frivillig</a>
+            <a href="/api/admin/administration" data-role-link="admin" hidden>Administration</a>
+          </nav>
+        </div>
+      </div>
+    </header>
+    <main class="container volunteer-tasks-page">
+      <h2>Frivilligopgaver</h2>
+      <div class="volunteer-task-tabs" role="tablist" aria-label="Opgavestatus">
+        <button
+          id="open-tasks-tab"
+          type="button"
+          role="tab"
+          aria-selected="true"
+          aria-controls="open-tasks-panel"
+        >
+          Åbne
+        </button>
+        <button
+          id="handled-tasks-tab"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          aria-controls="handled-tasks-panel"
+          tabindex="-1"
+        >
+          Afsluttede
+        </button>
+      </div>
+      <section
+        id="open-tasks-panel"
+        class="volunteer-task-panel"
+        role="tabpanel"
+        aria-labelledby="open-tasks-tab"
+      ></section>
+      <section
+        id="handled-tasks-panel"
+        class="volunteer-task-panel"
+        role="tabpanel"
+        aria-labelledby="handled-tasks-tab"
+        hidden
+      ></section>
+    </main>
+  </body>
+</html>

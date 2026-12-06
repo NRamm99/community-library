@@ -1,0 +1,210 @@
+/* The list/detail layout follows docs/mockups/frivilliegopgaver.png. */
+.volunteer-tasks-page {
+  padding-top: 40px;
+  padding-bottom: 64px;
+}
+
+.volunteer-tasks-page h2 {
+  margin: 0 0 32px;
+  font-size: clamp(2rem, 5vw, 2.75rem);
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+}
+
+.volunteer-tasks-page [hidden] {
+  display: none;
+}
+
+.volunteer-tasks-page :focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+.volunteer-task-tabs {
+  display: flex;
+  gap: 28px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.volunteer-task-tabs button {
+  padding: 14px 2px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--color-muted);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.volunteer-task-tabs [aria-selected='true'] {
+  border-bottom-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.volunteer-task-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.volunteer-task-list {
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+}
+
+.volunteer-task-list table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.volunteer-task-list th {
+  padding: 12px 16px;
+  background: var(--color-navigation);
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+  text-align: left;
+}
+
+.volunteer-task-list th:first-child {
+  width: 65%;
+}
+
+.volunteer-task-list td {
+  padding: 0 16px;
+  border-top: 1px solid var(--color-border);
+  overflow-wrap: anywhere;
+}
+
+.volunteer-task-list tr:has(td) {
+  cursor: pointer;
+}
+
+.volunteer-task-list tr.is-selected {
+  box-shadow: inset 3px 0 var(--color-primary);
+}
+
+.volunteer-task-list tr.is-selected .task-book-title {
+  color: var(--color-primary);
+}
+
+.task-select {
+  display: block;
+  width: 100%;
+  padding: 14px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.task-book-title,
+.task-author {
+  display: block;
+}
+
+.task-book-title {
+  font-weight: 750;
+}
+
+.task-author {
+  margin: 4px 0 0;
+  color: var(--color-muted);
+}
+
+.task-chevron {
+  float: right;
+  padding-left: 8px;
+  color: var(--color-primary);
+  font-size: 1.375rem;
+  line-height: 1;
+}
+
+.task-detail {
+  min-width: 0;
+  padding: 24px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+}
+
+.task-detail-heading {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+}
+
+.task-detail h3 {
+  margin: 0;
+  font-size: 1.5rem;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+
+.task-cover {
+  flex: 0 0 64px;
+  width: 64px;
+  height: 96px;
+  object-fit: contain;
+}
+
+.task-description {
+  margin: 24px 0;
+}
+
+.task-shelf {
+  margin: 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
+}
+
+.task-shelf dt,
+.task-handled-date {
+  color: var(--color-muted);
+}
+
+.task-shelf dd {
+  margin: 4px 0 0;
+  font-weight: 700;
+}
+
+.task-handled-date {
+  margin: 16px 0 0;
+  font-size: 0.9375rem;
+}
+
+.volunteer-task-message {
+  margin: 24px 0;
+}
+
+.task-error {
+  color: #9b1c1c;
+  font-weight: 650;
+}
+
+@media (max-width: 56rem) {
+  .volunteer-task-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 30rem) {
+  .volunteer-task-list th:first-child {
+    width: 60%;
+  }
+
+  .volunteer-task-list td,
+  .volunteer-task-list th {
+    padding-inline: 12px;
+  }
+
+  .task-detail {
+    padding: 20px;
+  }
+}
