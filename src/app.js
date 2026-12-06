@@ -8,6 +8,7 @@ import bookLookupRoutes from './routes/bookLookupRoutes.js';
 import bookRoutes from './routes/bookRoutes.js';
 import donationRoutes from './routes/donationRoutes.js';
 import health from './routes/health.js';
+import loanRoutes from './routes/loanRoutes.js';
 import meRoutes from './routes/meRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
 import { notFound } from './middleware/notFound.js';
@@ -39,6 +40,7 @@ export function createApp({
     const passwordReset = createPasswordResetService({ mailer, origin: passwordResetOrigin });
     app.use('/api/auth', createPasswordResetRouter(passwordReset));
     app.use('/api/books', bookRoutes);
+    app.use('/api/loans', loanRoutes);
     app.use('/api/book-lookup', bookLookupRoutes);
     app.use('/api/donations', donationRoutes);
     app.use('/api/admin', adminRoutes);
