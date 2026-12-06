@@ -27,6 +27,12 @@ export async function findById(id, { session } = {}) {
   return withShelf(Book.findById(id, null, { session }));
 }
 
+export async function findTaskDetailsByIds(ids) {
+  return Book.find({ _id: { $in: ids } })
+    .select('author coverUrl')
+    .lean();
+}
+
 // Only an available book is changed, so a book that is already on loan stays untouched.
 export async function markOnLoan(id, { session } = {}) {
   if (!mongoose.isObjectIdOrHexString(id)) throw new ValidationError('Invalid book id');

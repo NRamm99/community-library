@@ -157,6 +157,104 @@
           }
         }
       ]
+    },
+    {
+      "name": "FRI-01 Volunteer tasks",
+      "description": "Use a local volunteer or admin session with the cookie jar enabled. Run the existing staff login first. To check a non-empty task list, prepare an open and a handled volunteer notification that reference a book or a missing-book report.",
+      "item": [
+        {
+          "name": "Open the protected volunteer page",
+          "request": { "method": "GET", "url": "{{baseUrl}}/frivillig" },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Serves the volunteer page to staff', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.text()).to.include('Frivilligopgaver');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List open volunteer tasks",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/notifications?status=open&view=volunteer-tasks"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns only open volunteer tasks with safe book details', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const tasks = pm.response.json();",
+                  "  pm.expect(tasks).to.be.an('array');",
+                  "  for (const task of tasks) {",
+                  "    pm.expect(task).to.have.all.keys('id', 'audience', 'type', 'referenceType', 'referenceId', 'book', 'createdAt', 'handledAt');",
+                  "    pm.expect(task.audience).to.eql('volunteer');",
+                  "    pm.expect(task.handledAt).to.eql(null);",
+                  "    pm.expect(task.book).to.have.all.keys('title', 'author', 'coverUrl', 'shelf');",
+                  "    if (task.book.shelf) pm.expect(task.book.shelf).to.have.all.keys('code', 'genre');",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List handled volunteer tasks",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/notifications?status=handled&view=volunteer-tasks"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns only handled volunteer tasks', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const tasks = pm.response.json();",
+                  "  pm.expect(tasks).to.be.an('array');",
+                  "  tasks.forEach(task => {",
+                  "    pm.expect(task.audience).to.eql('volunteer');",
+                  "    pm.expect(task.handledAt).to.be.a('string');",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List volunteer tasks without a session",
+          "protocolProfileBehavior": { "disableCookies": true },
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/notifications?status=open&view=volunteer-tasks"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Requires authentication', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }
