@@ -7,9 +7,9 @@ function normalizeCode(code) {
   return code.trim().toUpperCase();
 }
 
-export async function findById(id) {
+export async function findById(id, { session } = {}) {
   if (!mongoose.isObjectIdOrHexString(id)) throw new ValidationError('Invalid shelf id');
-  return Shelf.findById(id).select('code genre').lean();
+  return Shelf.findById(id, 'code genre', { session }).lean();
 }
 
 export async function findByCode(code) {

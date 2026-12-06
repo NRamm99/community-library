@@ -10,9 +10,10 @@ function escapeRegExp(text) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-export async function create(fields) {
+export async function create(fields, { session } = {}) {
   try {
-    const book = await Book.create(fields);
+    const book = new Book(fields);
+    await book.save({ session });
     return book.toObject({ versionKey: false });
   } catch (error) {
     if (error instanceof mongoose.Error.ValidationError) {

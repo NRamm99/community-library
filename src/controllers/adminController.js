@@ -2,7 +2,11 @@ import { fileURLToPath } from 'node:url';
 import { changeMemberRole, getMemberDetails, listMembers } from '../services/memberService.js';
 import { listAdminBooks, updateBook } from '../services/adminBookService.js';
 import { getAdminLoan, listAdminLoans } from '../services/adminLoanService.js';
-import { getDonationDetails, listPendingDonations } from '../services/donationService.js';
+import {
+  approveDonation,
+  getDonationDetails,
+  listPendingDonations,
+} from '../services/donationService.js';
 
 const administrationView = fileURLToPath(new URL('../views/administration.html', import.meta.url));
 
@@ -31,6 +35,11 @@ export async function listDonations(_req, res) {
 
 export async function showDonation(req, res) {
   const donation = await getDonationDetails(req.params.donationId);
+  res.set('Cache-Control', 'no-store').status(200).json(donation);
+}
+
+export async function approvePendingDonation(req, res) {
+  const donation = await approveDonation({ donationId: req.params.donationId, input: req.body });
   res.set('Cache-Control', 'no-store').status(200).json(donation);
 }
 

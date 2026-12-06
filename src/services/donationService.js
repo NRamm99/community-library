@@ -1,13 +1,17 @@
 import mongoose from 'mongoose';
-import { NotFoundError, ValidationError } from '../errors/index.js';
+import { ConflictError, NotFoundError, ValidationError } from '../errors/index.js';
+import { create as createBook } from '../repositories/bookRepository.js';
 import {
   create,
+  existsById,
   findByIdWithDonorName,
   findPending,
+  markApproved,
   withDonationTransaction,
 } from '../repositories/donationRepository.js';
+import { findById as findShelfById } from '../repositories/shelfRepository.js';
 import { ageGroups, bookTypes, genres } from './bookOptions.js';
-import { notifyDonation } from './notificationService.js';
+import { closeDonationNotification, notifyDonation } from './notificationService.js';
 
 // In the same order as the form, so the error message lists the fields the way they are shown.
 const requiredFields = ['title', 'author', 'genre', 'type', 'ageGroup'];
@@ -137,4 +141,46 @@ export async function getDonationDetails(donationId) {
     ...publicDonation(donation),
     donor: donation.donor ? { name: donation.donor.name } : null,
   };
+}
+
+function donatedBook(
+  { title, author, genre, type, ageGroup, publicationYear, description, coverUrl },
+  shelfId,
+) {
+  const fields = {
+    title,
+    author,
+    genre,
+    type,
+    ageGroup,
+    description,
+    coverUrl,
+    shelfId,
+    status: 'available',
+  };
+  if (publicationYear != null) fields.publicationYear = publicationYear;
+  return fields;
+}
+
+export async function approveDonation({ donationId, input }) {
+  const shelfId = input?.shelfId;
+  if (!mongoose.isObjectIdOrHexString(donationId)) throw new ValidationError('Invalid donation id');
+  if (!mongoose.isObjectIdOrHexString(shelfId)) throw new ValidationError('Invalid shelf id');
+
+  return withDonationTransaction(async (session) => {
+    const shelf = await findShelfById(shelfId, { session });
+    if (!shelf) throw new ValidationError('Shelf not found');
+
+    const donation = await markApproved(donationId, { session });
+    if (!donation) {
+      if (await existsById(donationId, { session })) {
+        throw new ConflictError('Donation already processed');
+      }
+      throw new NotFoundError('Donation not found');
+    }
+
+    const book = await createBook(donatedBook(donation, shelf._id), { session });
+    await closeDonationNotification(donationId, { session });
+    return { id: donation._id.toString(), status: donation.status, bookId: book._id.toString() };
+  });
 }
