@@ -47,6 +47,18 @@ export async function findActiveLoanDateByBook(bookId) {
   return loan?.loanedAt;
 }
 
+function withBookAndBorrower(query) {
+  return query.populate('book', 'title author').populate('borrower', 'name').lean();
+}
+
+export async function findActiveForAdmin() {
+  return withBookAndBorrower(Loan.find({ active: true }).sort({ loanedAt: 1, _id: 1 }));
+}
+
+export async function findByIdForAdmin(id) {
+  return withBookAndBorrower(Loan.findById(id));
+}
+
 // Runs work(session) in one transaction. Mongoose retries it after a write conflict.
 export function withTransaction(work) {
   return Loan.db.transaction(work);

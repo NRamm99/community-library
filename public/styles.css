@@ -1236,7 +1236,7 @@ body {
   overflow-x: auto;
 }
 
-.admin-donations-layout {
+.admin-list-detail-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
   align-items: start;
@@ -1244,40 +1244,40 @@ body {
   margin-top: 24px;
 }
 
-.admin-donations-list,
-.admin-donation-details {
+.admin-review-list,
+.admin-review-details {
   border: 1px solid var(--color-border);
   border-radius: 12px;
 }
 
-.admin-donations-list {
+.admin-review-list {
   overflow: hidden;
 }
 
-.admin-donations-list table {
+.admin-review-list table {
   width: 100%;
   border-collapse: collapse;
 }
 
-.admin-donations-list th {
+.admin-review-list th {
   padding: 12px 16px;
   background: var(--color-navigation);
   color: var(--color-navigation-text);
   text-align: left;
 }
 
-.admin-donations-list td {
+.admin-review-list td {
   border-top: 1px solid var(--color-border);
 }
 
-.admin-donations-list time {
+.admin-review-list time {
   display: block;
   padding: 12px 16px;
   color: var(--color-muted);
   white-space: nowrap;
 }
 
-.admin-donations-list button {
+.admin-review-list button {
   display: grid;
   width: 100%;
   gap: 4px;
@@ -1292,59 +1292,79 @@ body {
   overflow-wrap: anywhere;
 }
 
-.admin-donations-list button:hover,
-.admin-donations-list button[aria-pressed='true'] {
+.admin-review-list button:hover,
+.admin-review-list button[aria-pressed='true'] {
   border-inline-start-color: var(--color-primary);
   background: var(--color-header);
 }
 
-.admin-donations-list button:focus-visible {
+.admin-review-list button:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: -2px;
 }
 
-.admin-donations-list button span,
-.admin-donation-details header p,
-.admin-donation-details dt {
+.admin-review-list button span,
+.admin-review-details header p,
+.admin-review-details dt {
   color: var(--color-muted);
 }
 
-.admin-donation-details {
+.admin-review-details {
   padding: 24px;
   overflow-wrap: anywhere;
 }
 
-.admin-donation-details header {
+.admin-review-details header {
   display: flex;
   align-items: center;
   gap: 16px;
 }
 
-.admin-donation-details img {
+.admin-review-details img {
   width: 52px;
   height: 78px;
   object-fit: contain;
 }
 
-.admin-donation-details h2,
-.admin-donation-details header p,
-.admin-donation-details dd {
+.admin-review-details h2,
+.admin-review-details header p,
+.admin-review-details dd {
   margin: 0;
 }
 
-.admin-donation-details dl {
+.admin-review-details dl {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
   gap: 12px;
   margin: 16px 0 0;
 }
 
-#admin-donations [role='alert'] {
+#admin-donations [role='alert'],
+#admin-loans [role='alert'] {
   color: #9b1c1c;
 }
 
+#loans-list {
+  overflow: auto;
+}
+
+#loans-list td:nth-child(2),
+#loans-list td:last-child {
+  padding: 12px 16px;
+}
+
+#loans-list time {
+  padding-inline: 8px;
+}
+
+@media (max-width: 1000px) {
+  #admin-loans .admin-list-detail-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 760px) {
-  .admin-donations-layout {
+  .admin-list-detail-layout {
     grid-template-columns: minmax(0, 1fr);
   }
 }

@@ -11,7 +11,7 @@
       <h1>Administration</h1>
       <div class="administration-tabs" role="group" aria-label="Administrationsfaner">
         <button id="donations-tab" type="button" aria-pressed="false">Donationer</button>
-        <button type="button" aria-pressed="false">Udlån</button>
+        <button id="loans-tab" type="button" aria-pressed="false">Udlån</button>
         <button id="members-tab" type="button" aria-pressed="true">Medlemmer</button>
         <button type="button" aria-pressed="false">Forsvundne</button>
         <button type="button" aria-pressed="false">Hændelser</button>
@@ -23,8 +23,8 @@
           Kunne ikke hente donationerne. Vælg fanen igen for at prøve igen.
         </p>
         <p id="donations-empty" hidden>Ingen afventende donationer.</p>
-        <div class="admin-donations-layout">
-          <div id="donations-list" class="admin-donations-list" hidden>
+        <div class="admin-list-detail-layout">
+          <div id="donations-list" class="admin-review-list" hidden>
             <table>
               <thead>
                 <tr>
@@ -42,7 +42,7 @@
             </p>
             <article
               id="donation-details"
-              class="admin-donation-details"
+              class="admin-review-details"
               aria-labelledby="donation-title"
               hidden
             >
@@ -66,6 +66,65 @@
                 <div>
                   <dt>Doneret af</dt>
                   <dd id="donation-donor"></dd>
+                </div>
+              </dl>
+            </article>
+          </div>
+        </div>
+      </section>
+      <section id="admin-loans" aria-label="Udlån" hidden>
+        <p id="loans-loading" role="status" hidden>Henter udlån…</p>
+        <p id="loans-error" role="alert" hidden>
+          Kunne ikke hente udlånene. Vælg fanen igen for at prøve igen.
+        </p>
+        <p id="loans-empty" hidden>Ingen aktive lån.</p>
+        <div class="admin-list-detail-layout">
+          <div id="loans-list" class="admin-review-list" hidden>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Bog</th>
+                  <th scope="col">Låner</th>
+                  <th scope="col">Lånt den</th>
+                  <th scope="col">Varighed</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div>
+            <p id="loan-details-loading" role="status" hidden>Henter lånedetaljer…</p>
+            <p id="loan-details-error" role="alert" hidden>
+              Kunne ikke hente lånet. Vælg lånet igen for at prøve igen.
+            </p>
+            <article
+              id="loan-details"
+              class="admin-review-details"
+              aria-labelledby="loan-title"
+              hidden
+            >
+              <header>
+                <div>
+                  <h2 id="loan-title"></h2>
+                  <p id="loan-author" hidden></p>
+                </div>
+              </header>
+              <dl>
+                <div>
+                  <dt>Låner</dt>
+                  <dd id="loan-borrower"></dd>
+                </div>
+                <div>
+                  <dt>Lånt den</dt>
+                  <dd><time id="loan-date"></time></dd>
+                </div>
+                <div>
+                  <dt>Varighed</dt>
+                  <dd id="loan-duration"></dd>
+                </div>
+                <div id="loan-returned" hidden>
+                  <dt>Afleveret</dt>
+                  <dd><time id="loan-return-date"></time></dd>
                 </div>
               </dl>
             </article>
@@ -204,6 +263,7 @@
     <script src="/administration.js" defer></script>
     <script src="/admin-books.js" defer></script>
     <script src="/admin-donations.js" defer></script>
+    <script src="/admin-loans.js" defer></script>
     <script>
       const tabs = document.querySelectorAll('.administration-tabs button');
 
