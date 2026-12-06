@@ -1,6 +1,8 @@
 import mongoose from 'mongoose';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../errors/index.js';
+import { findTaskDetailsByIds } from '../repositories/bookRepository.js';
 import * as notificationRepository from '../repositories/notificationRepository.js';
+import { findBookLinksByIds } from '../repositories/reportRepository.js';
 
 const donationNotification = { audience: 'admin', type: 'new_donation', referenceType: 'donation' };
 
@@ -40,6 +42,32 @@ function publicNotification({
   };
 }
 
+// Keep the notification's snapshot and read only book metadata from its reference.
+async function volunteerTasks(notifications) {
+  const reportIds = notifications
+    .filter(({ referenceType }) => referenceType === 'report')
+    .map(({ referenceId }) => referenceId);
+  const reports = reportIds.length > 0 ? await findBookLinksByIds(reportIds) : [];
+  const bookIdsByReport = new Map(reports.map(({ _id, bookId }) => [_id.toString(), bookId]));
+  const bookIds = notifications.map(({ referenceType, referenceId }) => {
+    if (referenceType === 'book') return referenceId;
+    if (referenceType === 'report') return bookIdsByReport.get(referenceId.toString());
+    return undefined;
+  });
+  const uniqueBookIds = [...new Set(bookIds.filter(Boolean).map(String))];
+  const books = uniqueBookIds.length > 0 ? await findTaskDetailsByIds(uniqueBookIds) : [];
+  const booksById = new Map(books.map((book) => [book._id.toString(), book]));
+
+  return notifications.map((notification, index) => {
+    const task = publicNotification(notification);
+    const book = booksById.get(bookIds[index]?.toString());
+    return {
+      ...task,
+      book: { ...task.book, author: book?.author ?? null, coverUrl: book?.coverUrl ?? null },
+    };
+  });
+}
+
 export async function create(input, { session } = {}) {
   const { audience, type, referenceType, referenceId, book } = input ?? {};
   if (audience !== 'volunteer' && audience !== 'admin') {
@@ -72,13 +100,21 @@ export async function create(input, { session } = {}) {
   return publicNotification(await notificationRepository.create(fields, { session }));
 }
 
-export async function list({ role, status = 'open' }) {
+export async function list({ role, status = 'open', view }) {
   const audiences = allowedAudiences(role);
   if (status !== 'open' && status !== 'handled') {
     throw new ValidationError('Invalid notification status');
   }
 
-  const notifications = await notificationRepository.list({ audiences, status });
+  if (view !== undefined && view !== 'volunteer-tasks') {
+    throw new ValidationError('Invalid notification view');
+  }
+  const isVolunteerView = view === 'volunteer-tasks';
+  const notifications = await notificationRepository.list({
+    audiences: isVolunteerView ? ['volunteer'] : audiences,
+    status,
+  });
+  if (isVolunteerView) return volunteerTasks(notifications);
   return notifications.map(publicNotification);
 }
 
