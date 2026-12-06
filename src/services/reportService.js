@@ -1,9 +1,14 @@
 import mongoose from 'mongoose';
 import { bookReportType, loanReportTypes, maxReportNoteLength } from '../domain/reportTypes.js';
 import { ConflictError, NotFoundError, ValidationError } from '../errors/index.js';
-import { findById as findBook } from '../repositories/bookRepository.js';
+import { findById as findBook, markMissing } from '../repositories/bookRepository.js';
 import { findByIdForBorrower } from '../repositories/loanRepository.js';
-import { create } from '../repositories/reportRepository.js';
+import {
+  create,
+  hasOpenBookReport,
+  withReportTransaction,
+} from '../repositories/reportRepository.js';
+import { create as notify } from './notificationService.js';
 
 function validateId(id, label) {
   if (!mongoose.isObjectIdOrHexString(id)) throw new ValidationError(`Invalid ${label} id`);
@@ -44,4 +49,36 @@ export async function createBookReport(input, { session } = {}) {
   const book = await findBook(bookId, { session });
   if (!book) throw new NotFoundError('Book not found');
   return create({ ...fields, bookId: book._id }, { session });
+}
+
+export async function reportMissingBook({ bookId, userId, type, role }) {
+  validateId(bookId, 'book');
+  const fields = reportFields({ userId, type }, [bookReportType]);
+
+  const report = await withReportTransaction(async (session) => {
+    const options = { session };
+    const book = await findBook(bookId, options);
+    if (!book || (book.status === 'lost' && role !== 'admin')) {
+      throw new NotFoundError('Book not found');
+    }
+    if (book.status !== 'available') throw new ConflictError('Book is not available');
+    if (await hasOpenBookReport({ bookId: book._id, type }, options)) {
+      throw new ConflictError('Book already has an open report');
+    }
+    if (!(await markMissing(book._id, options))) throw new ConflictError('Book is not available');
+
+    const saved = await create({ ...fields, bookId: book._id }, options);
+    await notify(
+      { audience: 'volunteer', type, referenceType: 'report', referenceId: saved._id, book },
+      options,
+    );
+    return saved;
+  });
+
+  return {
+    id: report._id.toString(),
+    bookId: report.bookId.toString(),
+    type: report.type,
+    createdAt: report.createdAt,
+  };
 }
