@@ -183,7 +183,6 @@ describe('updateBook', () => {
     ['a future year', { publicationYear: new Date().getFullYear() + 1 }],
     ['a status change', { status: 'available' }],
     ['a shelf change', { shelfId: '65f0c0ffee0000000000abce' }],
-    ['a cover change reserved for ADM-14', { coverUrl: 'https://example.test/new.jpg' }],
     ['an id change', { _id: '65f0c0ffee0000000000abce' }],
     ['a database update operator', { $set: { title: 'Changed' } }],
     ['an unknown field', { unexpected: true }],

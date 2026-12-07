@@ -27,6 +27,7 @@
     'ageGroup',
     'publicationYear',
     'description',
+    'coverUrl',
   ];
   const statusLabels = {
     available: 'Ledig',
@@ -142,6 +143,8 @@
       let value = form.elements.namedItem(name).value.trim();
       if (name === 'publicationYear') value = value === '' ? null : Number(value);
       if (name === 'description' && value === '') value = null;
+      // The API can replace a cover but not remove it, so an empty field means "unchanged".
+      if (name === 'coverUrl' && value === '') continue;
       if (value !== (selectedBook[name] ?? null)) fields[name] = value;
     }
     return fields;
@@ -172,6 +175,11 @@
     ) {
       return 'Skriv et helt årstal, der ikke ligger i fremtiden.';
     }
+    const cover = form.elements.namedItem('coverUrl').value.trim();
+    if (cover !== '' && (!URL.canParse(cover) || new URL(cover).protocol !== 'https:')) {
+      return 'Forside-URL skal være en adresse, der starter med https://.';
+    }
+    if (cover.length > 500) return 'Forside-URL må højst være 500 tegn.';
     if (form.elements.namedItem('description').value.trim().length > 2000) {
       return 'Beskrivelsen må højst være 2000 tegn.';
     }
