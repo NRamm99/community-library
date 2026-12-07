@@ -330,7 +330,7 @@
     },
     {
       "name": "BRU-10 - Return without a known shelf",
-      "description": "Run this folder in order with cookies enabled. Requires memberEmail/memberPassword and bru10BookId: a separate disposable available book with a registered shelf, never the existing bookId fixture. The folder creates its own loan, checks invalid placement without closing it, then returns it with placement=unknown. The final book status is needs_reshelving; the original shelf remains registered. Local run variables hold the fixture snapshot and generated loan ID. Re-seed the disposable fixture before re-running. No FRI-04 notification assertions are included.",
+      "description": "Run this folder in order with cookies enabled. Requires memberEmail/memberPassword and bru10BookId: a separate disposable available book with a registered shelf, never the existing bookId fixture. The folder creates its own loan, checks invalid placement without closing it, then returns it with placement=unknown. The final book status is needs_reshelving; the original shelf remains registered. Local run variables hold the fixture snapshot and generated loan ID. Re-seed the disposable fixture before re-running. The return also creates one Sæt på plads task for volunteers (FRI-04). The last request checks that a member cannot read it; the task itself is covered by the automated tests, or log in as a volunteer to see it under Åbne.",
       "item": [
         {
           "name": "BRU-10 log in as the member",
@@ -594,6 +594,27 @@
                   "pm.test('Mine lån excludes the returned loan', () => {",
                   "  pm.response.to.have.status(200);",
                   "  pm.expect(pm.response.json().map(({ id }) => id)).to.not.include(pm.variables.get('bru10LoanId'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "FRI-04 a member cannot read the volunteer task created by the return",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/notifications?view=volunteer-tasks"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The Sæt på plads task is only visible to volunteers and admins', () => {",
+                  "  pm.response.to.have.status(403);",
+                  "  pm.expect(pm.response.json()).to.have.property('error');",
                   "});"
                 ]
               }

@@ -15,6 +15,7 @@ import {
   withTransaction,
 } from '../repositories/loanRepository.js';
 import { countByLoan } from '../repositories/pingRepository.js';
+import { create as notify } from './notificationService.js';
 
 // The borrower is left out, so a loan can be returned without revealing who borrowed the book.
 function publicLoan(loan) {
@@ -67,6 +68,24 @@ export async function borrowBook({ bookId, userId, role }) {
   throw new ConflictError('Book is not available');
 }
 
+// The task points at the book only, so the volunteer never learns who returned it.
+async function createReshelvingTask(bookId, { session }) {
+  const book = await findById(bookId, { session });
+  await notify(
+    {
+      audience: 'volunteer',
+      type: 'needs_reshelving',
+      referenceType: 'book',
+      referenceId: bookId,
+      book: {
+        title: book.title,
+        shelf: book.shelf ? { code: book.shelf.code, genre: book.shelf.genre } : null,
+      },
+    },
+    { session },
+  );
+}
+
 export async function returnLoan({ loanId, userId, placement }) {
   if (!mongoose.isObjectIdOrHexString(loanId)) throw new ValidationError('Invalid loan id');
   if (placement !== undefined && placement !== 'unknown') {
@@ -85,6 +104,7 @@ export async function returnLoan({ loanId, userId, placement }) {
     if (!(await markReturnedBook(closedLoan.book, { session }))) {
       throw new ConflictError('Book is not on loan');
     }
+    if (placement === 'unknown') await createReshelvingTask(closedLoan.book, { session });
     return closedLoan;
   });
   return publicLoan(loan);
