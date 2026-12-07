@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Community Library Loans API",
-    "description": "Run in order against a local test instance with MongoDB running as a replica set and cookies enabled. Set memberEmail and memberPassword for a test account and bookId to the ID of an available test book. The run borrows and returns the book, leaving it available. Each run adds an entry to the loan history.",
+    "description": "Run in order against a local test instance with MongoDB running as a replica set and cookies enabled. Set memberEmail and memberPassword for a test account and bookId to the ID of an available test book. The original requests borrow and return bookId, leaving it available. Each run adds an entry to the loan history. The separate BRU-10 folder can also run on its own: set bru10BookId to a DIFFERENT disposable available test book with a registered shelf. It borrows that fixture and returns it with unknown placement, leaving it needs_reshelving while retaining its shelf. Reset that disposable fixture before another run. FRI-04 notifications are outside this folder's scope. Keep credentials only in local Postman or Newman values.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -9,7 +9,8 @@
     { "key": "memberEmail", "value": "" },
     { "key": "memberPassword", "value": "" },
     { "key": "bookId", "value": "" },
-    { "key": "loanId", "value": "" }
+    { "key": "loanId", "value": "" },
+    { "key": "bru10BookId", "value": "" }
   ],
   "item": [
     {
@@ -324,6 +325,280 @@
               "});"
             ]
           }
+        }
+      ]
+    },
+    {
+      "name": "BRU-10 - Return without a known shelf",
+      "description": "Run this folder in order with cookies enabled. Requires memberEmail/memberPassword and bru10BookId: a separate disposable available book with a registered shelf, never the existing bookId fixture. The folder creates its own loan, checks invalid placement without closing it, then returns it with placement=unknown. The final book status is needs_reshelving; the original shelf remains registered. Local run variables hold the fixture snapshot and generated loan ID. Re-seed the disposable fixture before re-running. No FRI-04 notification assertions are included.",
+      "item": [
+        {
+          "name": "BRU-10 log in as the member",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{{bru10LoginBody}}",
+              "options": { "raw": { "language": "json" } }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.unset('bru10LoanId');",
+                  "pm.variables.unset('bru10OriginalShelf');",
+                  "pm.variables.unset('bru10LoanedAt');",
+                  "pm.variables.set('bru10LoginBody', JSON.stringify({ email: pm.variables.get('memberEmail'), password: pm.variables.get('memberPassword') }));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let ready = false;",
+                  "pm.test('Logs in with a separate disposable BRU-10 fixture configured', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.variables.get('bru10BookId'), 'Set bru10BookId to a disposable book ID').to.match(/^[a-f0-9]{24}$/i);",
+                  "  pm.expect(pm.variables.get('bru10BookId').toLowerCase(), 'Never reuse the normal bookId fixture').to.not.eql(String(pm.variables.get('bookId') || '').toLowerCase());",
+                  "  ready = true;",
+                  "});",
+                  "if (!ready) pm.execution.setNextRequest(null);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "BRU-10 inspect the disposable book before borrowing",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/books/{{bru10BookId}}" },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let ready = false;",
+                  "pm.test('The separate fixture is available and has a registered shelf', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const book = pm.response.json();",
+                  "  pm.expect(book.id).to.eql(pm.variables.get('bru10BookId').toLowerCase());",
+                  "  pm.expect(book.status).to.eql('available');",
+                  "  pm.expect(book.shelf).to.have.all.keys('code', 'genre');",
+                  "  pm.expect(book.shelf.code).to.be.a('string').and.not.empty;",
+                  "  pm.expect(book.shelf.genre).to.be.a('string').and.not.empty;",
+                  "  pm.variables.set('bru10OriginalShelf', JSON.stringify(book.shelf));",
+                  "  ready = true;",
+                  "});",
+                  "if (!ready) pm.execution.setNextRequest(null);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "BRU-10 borrow the separate disposable book",
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/books/{{bru10BookId}}/loans" },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let borrowed = false;",
+                  "pm.test('Creates this folder’s own loan with only public fields', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "  const loan = pm.response.json();",
+                  "  pm.expect(loan).to.have.all.keys('id', 'bookId', 'loanedAt', 'returnedAt', 'active');",
+                  "  pm.expect(loan.id).to.be.a('string');",
+                  "  pm.expect(loan.bookId).to.eql(pm.variables.get('bru10BookId').toLowerCase());",
+                  "  pm.expect(loan.loanedAt).to.be.a('string');",
+                  "  pm.expect(loan.returnedAt).to.eql(null);",
+                  "  pm.expect(loan.active).to.eql(true);",
+                  "  pm.variables.set('bru10LoanId', loan.id);",
+                  "  pm.variables.set('bru10LoanedAt', loan.loanedAt);",
+                  "  borrowed = true;",
+                  "});",
+                  "if (!borrowed) pm.execution.setNextRequest(null);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "BRU-10 reject an invalid return placement",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/loans/{{bru10LoanId}}/return",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"placement\": \"invalid\" }",
+              "options": { "raw": { "language": "json" } }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Invalid placement returns 400 with a public error', () => {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json()).to.eql({ error: 'Invalid placement' });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "BRU-10 confirm invalid placement did not close the loan",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/me/loans" },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The loan remains in Mine lån after invalid input', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const loan = pm.response.json().find(({ id }) => id === pm.variables.get('bru10LoanId'));",
+                  "  pm.expect(loan).to.be.an('object');",
+                  "  pm.expect(loan.bookId).to.eql(pm.variables.get('bru10BookId').toLowerCase());",
+                  "  pm.expect(loan.shelf).to.eql(JSON.parse(pm.variables.get('bru10OriginalShelf')));",
+                  "  pm.expect(loan).to.not.have.property('borrower');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "BRU-10 confirm invalid placement left the book on loan",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/books/{{bru10BookId}}" },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Invalid input changes neither book status nor registered shelf', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const book = pm.response.json();",
+                  "  pm.expect(book.status).to.eql('on_loan');",
+                  "  pm.expect(book.shelf).to.eql(JSON.parse(pm.variables.get('bru10OriginalShelf')));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "BRU-10 return without knowing the shelf",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/loans/{{bru10LoanId}}/return",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"placement\": \"unknown\" }",
+              "options": { "raw": { "language": "json" } }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns 200 with the closed loan’s public shape', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const loan = pm.response.json();",
+                  "  pm.expect(loan).to.have.all.keys('id', 'bookId', 'loanedAt', 'returnedAt', 'active');",
+                  "  pm.expect(loan.id).to.eql(pm.variables.get('bru10LoanId'));",
+                  "  pm.expect(loan.bookId).to.eql(pm.variables.get('bru10BookId').toLowerCase());",
+                  "  pm.expect(loan.loanedAt).to.eql(pm.variables.get('bru10LoanedAt'));",
+                  "  pm.expect(loan.active).to.eql(false);",
+                  "  pm.expect(loan.returnedAt).to.be.a('string');",
+                  "  pm.expect(loan.returnedAt).to.eql(new Date(loan.returnedAt).toISOString());",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "BRU-10 reject a second return of the same loan",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/loans/{{bru10LoanId}}/return",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"placement\": \"unknown\" }",
+              "options": { "raw": { "language": "json" } }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('An already returned loan still gives 409', () => {",
+                  "  pm.response.to.have.status(409);",
+                  "  pm.expect(pm.response.json()).to.eql({ error: 'Loan already returned' });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "BRU-10 inspect the returned book and retained shelf",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/books/{{bru10BookId}}" },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The book needs reshelving and retains its original shelf', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const book = pm.response.json();",
+                  "  pm.expect(book.status).to.eql('needs_reshelving');",
+                  "  pm.expect(book.shelf).to.eql(JSON.parse(pm.variables.get('bru10OriginalShelf')));",
+                  "  pm.expect(book).to.not.have.property('borrower');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "BRU-10 confirm the returned loan is absent from Mine lån",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/me/loans" },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mine lån excludes the returned loan', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().map(({ id }) => id)).to.not.include(pm.variables.get('bru10LoanId'));",
+                  "});"
+                ]
+              }
+            }
+          ]
         }
       ]
     }

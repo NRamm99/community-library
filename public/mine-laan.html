@@ -57,6 +57,14 @@
     <main class="container my-loans-page">
       <h2>Mine lån</h2>
       <p id="my-loans-summary" class="my-loans-summary" hidden></p>
+      <p
+        id="return-loan-status"
+        class="return-loan-status"
+        role="status"
+        aria-live="polite"
+        tabindex="-1"
+        hidden
+      ></p>
       <p id="my-loans-error" class="my-loans-message" role="alert" hidden>
         Kunne ikke hente dine lån. Prøv igen senere.
       </p>
@@ -65,16 +73,56 @@
         <a class="secondary-button" href="/login">Log ind</a>
       </div>
       <p id="my-loans-empty" class="my-loans-message" hidden>Du har ingen aktive lån</p>
-      <table id="my-loans-table" class="my-loans-table" hidden>
-        <thead>
-          <tr>
-            <th scope="col">Bog</th>
-            <th scope="col">Lånt den</th>
-            <th scope="col">Fast hyldeplads</th>
-          </tr>
-        </thead>
-        <tbody></tbody>
-      </table>
+      <div id="my-loans-list" class="my-loans-table-scroll" hidden>
+        <table id="my-loans-table" class="my-loans-table" hidden>
+          <thead>
+            <tr>
+              <th scope="col">Bog</th>
+              <th scope="col">Lånt den</th>
+              <th scope="col">Fast hyldeplads</th>
+              <th scope="col">Handling</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p id="return-loan-help" class="my-loans-message" hidden>
+        Kan du ikke finde hylden, kan du markere det ved aflevering.
+      </p>
+      <dialog
+        id="return-loan-dialog"
+        class="return-loan-dialog"
+        aria-labelledby="return-loan-heading"
+        aria-describedby="return-loan-title return-loan-shelf"
+      >
+        <form id="return-loan-form">
+          <h2 id="return-loan-heading">Aflever bog</h2>
+          <p id="return-loan-title" class="return-loan-title"></p>
+          <p id="return-loan-shelf" class="return-loan-shelf"></p>
+          <fieldset>
+            <legend>Hvor sætter du bogen?</legend>
+            <label>
+              <input
+                id="return-placement-shelf"
+                type="radio"
+                name="placement"
+                value="shelf"
+                checked
+              />
+              Jeg sætter bogen på dens faste hyldeplads
+            </label>
+            <label>
+              <input id="return-placement-unknown" type="radio" name="placement" value="unknown" />
+              Jeg ved ikke, hvor den skal stå
+            </label>
+          </fieldset>
+          <p id="return-loan-error" class="form-error" role="alert" tabindex="-1" hidden></p>
+          <div class="return-loan-actions">
+            <button type="submit" class="primary-button">Bekræft aflevering</button>
+            <button id="return-loan-cancel" type="button" class="secondary-button">Annuller</button>
+          </div>
+        </form>
+      </dialog>
     </main>
   </body>
 </html>
