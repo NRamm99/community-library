@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Community Library Admin Loans",
-    "description": "Run in order against a local test instance with cookies enabled. Set adminEmail, adminPassword, memberEmail and memberPassword for local test accounts, and loanId to a known active test loan with a book and borrower. The run only reads loans.",
+    "description": "Run in order against a local test instance with cookies enabled. Set adminEmail, adminPassword, memberEmail and memberPassword for local test accounts, and loanId to a known active test loan with a book and borrower. The run only reads loans. The follow-up list needs at least one active loan older than 120 days with a ping to show more than an empty list.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -187,6 +187,58 @@
       ]
     },
     {
+      "name": "List loans for follow-up",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/admin/loans/follow-up?minDays=120"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Lists long pinged loans with borrower contact, longest first', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store');",
+              "  const loans = pm.response.json();",
+              "  pm.expect(loans).to.be.an('array');",
+              "  loans.forEach((loan) => {",
+              "    pm.expect(loan).to.have.all.keys('id', 'book', 'borrower', 'loanedAt', 'days', 'pingCount');",
+              "    pm.expect(loan.days).to.be.at.least(120);",
+              "    pm.expect(loan.pingCount).to.be.at.least(1);",
+              "    if (loan.borrower) pm.expect(loan.borrower).to.have.all.keys('id', 'name', 'email');",
+              "  });",
+              "  const days = loans.map((loan) => loan.days);",
+              "  pm.expect(days).to.eql([...days].sort((a, b) => b - a));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List loans for follow-up with an invalid limit",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/admin/loans/follow-up?minDays=abc"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 400 for a limit that is not a whole number', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json()).to.eql({ error: 'minDays must be a whole number from 1 to 3650' });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "Log in as member",
       "request": {
         "method": "POST",
@@ -255,6 +307,27 @@
       "request": {
         "method": "GET",
         "url": "{{baseUrl}}/api/admin/loans/{{loanId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Returns 403', () => {",
+              "  pm.response.to.have.status(403);",
+              "  pm.expect(pm.response.json()).to.eql({ error: 'Insufficient permissions' });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "List loans for follow-up as a member",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/admin/loans/follow-up"
       },
       "event": [
         {

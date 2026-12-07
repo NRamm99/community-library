@@ -10,7 +10,16 @@ import { hashPassword } from '../src/security/passwordHash.js';
 import { useTestDatabase } from './helpers/testDatabase.js';
 
 const myLoansPath = '/api/me/loans';
-const loanFields = ['author', 'bookId', 'coverUrl', 'id', 'loanedAt', 'shelf', 'title'];
+const loanFields = [
+  'author',
+  'bookId',
+  'coverUrl',
+  'id',
+  'loanedAt',
+  'pingCount',
+  'shelf',
+  'title',
+];
 
 describe('GET /api/me/loans', () => {
   const getConnection = useTestDatabase();
@@ -96,6 +105,7 @@ describe('GET /api/me/loans', () => {
         coverUrl: 'https://covers.example.test/maanen.jpg',
         loanedAt: '2026-11-04T10:00:00.000Z',
         shelf: { code: 'A03', genre: 'Romaner' },
+        pingCount: 0,
       },
     ]);
   });

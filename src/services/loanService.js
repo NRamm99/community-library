@@ -9,6 +9,7 @@ import {
   prepareLoans,
   withTransaction,
 } from '../repositories/loanRepository.js';
+import { countByLoan } from '../repositories/pingRepository.js';
 
 // The borrower is left out, so a loan can be returned without revealing who borrowed the book.
 function publicLoan(loan) {
@@ -21,7 +22,8 @@ function publicLoan(loan) {
   };
 }
 
-function myLoan({ _id, book, loanedAt }) {
+// pingCount tells the borrower how many members are waiting, never who they are.
+function myLoan({ _id, book, loanedAt }, pingCount) {
   return {
     id: _id.toString(),
     bookId: book._id.toString(),
@@ -30,13 +32,18 @@ function myLoan({ _id, book, loanedAt }) {
     coverUrl: book.coverUrl ?? null,
     loanedAt,
     shelf: book.shelf ? { code: book.shelf.code, genre: book.shelf.genre } : null,
+    pingCount,
   };
 }
 
 // userId comes from the session, so a member can only ever see their own loans.
 export async function listMyLoans(userId) {
   const loans = await findActiveByBorrower(userId);
-  return loans.map(myLoan).sort((a, b) => b.loanedAt - a.loanedAt);
+  // Pings belong to one loan, so pings from an earlier loan of the same book are not counted.
+  const pingCounts = await countByLoan(loans.map(({ _id }) => _id));
+  return loans
+    .map((loan) => myLoan(loan, pingCounts.get(loan._id.toString()) ?? 0))
+    .sort((a, b) => b.loanedAt - a.loanedAt);
 }
 
 export async function borrowBook({ bookId, userId, role }) {

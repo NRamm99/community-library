@@ -255,6 +255,45 @@
             </article>
           </div>
         </div>
+        <section class="loan-follow-up" aria-labelledby="loan-follow-up-heading">
+          <h2 id="loan-follow-up-heading">Opfølgning på lange lån med ping</h2>
+          <p class="loan-follow-up-intro">
+            Lån, som andre medlemmer venter på. Der sendes ingen beskeder automatisk.
+          </p>
+          <form id="loan-follow-up-form" class="loan-follow-up-form" novalidate>
+            <div class="donation-field">
+              <label for="loan-follow-up-days">Lånt i mindst (dage)</label>
+              <input
+                id="loan-follow-up-days"
+                name="minDays"
+                type="number"
+                min="1"
+                max="3650"
+                step="1"
+                value="120"
+                required
+              />
+            </div>
+            <button type="submit" class="secondary-button">Vis lån</button>
+          </form>
+          <p id="loan-follow-up-loading" role="status" hidden>Henter lån til opfølgning…</p>
+          <p id="loan-follow-up-error" role="alert" hidden></p>
+          <p id="loan-follow-up-empty" hidden>Ingen lån har varet så længe og fået ping.</p>
+          <div id="loan-follow-up-list" class="admin-review-list" hidden>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Bog</th>
+                  <th scope="col">Lånt den</th>
+                  <th scope="col">Dage</th>
+                  <th scope="col">Ping</th>
+                  <th scope="col">Låner</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
       </section>
       <section class="members" aria-labelledby="members-heading">
         <h2 id="members-heading">Medlemmer og roller</h2>
@@ -389,6 +428,7 @@
     <script src="/admin-books.js" defer></script>
     <script src="/admin-donations.js" defer></script>
     <script src="/admin-loans.js" defer></script>
+    <script src="/admin-loan-follow-up.js" defer></script>
     <script>
       const tabs = document.querySelectorAll('.administration-tabs button');
 
