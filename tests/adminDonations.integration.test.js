@@ -48,6 +48,104 @@ describe('admin donation reads', () => {
     return createDonation({ ...book, donor, ...fields });
   }
 
+  it('updates only the title and returns the saved admin details', async () => {
+    const admin = await signIn();
+    const donor = await addUser('user');
+    const donation = await addDonation(donor._id, { coverUrl: 'https://example.test/cover.jpg' });
+    const url = `${path}/${donation._id}`;
+    const { body: before } = await admin.get(url).expect(200);
+    const { body } = await admin
+      .patch(url)
+      .send({ title: '  Rettet titel  ' })
+      .expect(200)
+      .expect('Cache-Control', 'no-store');
+    expect(body).toEqual({ ...before, title: 'Rettet titel' });
+    expect(await connection().db.collection('donations').findOne({ _id: donation._id })).toEqual({
+      ...donation,
+      title: 'Rettet titel',
+    });
+  });
+
+  it('updates or clears the cover and copies the corrected data at approval', async () => {
+    const admin = await signIn();
+    const donor = await addUser('user');
+    const donation = await addDonation(donor._id);
+    const url = `${path}/${donation._id}`;
+    const { insertedId: shelfId } = await connection()
+      .db.collection('shelves')
+      .insertOne({ code: 'A01', genre: 'Romaner' });
+    const coverUrl = 'https://example.test/ny.jpg';
+    await admin.patch(url).send({ coverUrl }).expect(200);
+    const { body: cleared } = await admin.patch(url).send({ coverUrl: null }).expect(200);
+    expect(cleared.coverUrl).toBeNull();
+    const { body: updated } = await admin
+      .patch(url)
+      .send({ title: 'Rettet titel', coverUrl })
+      .expect(200);
+    expect(updated.coverUrl).toBe(coverUrl);
+    const { body: approved } = await admin.patch(`${url}/approve`).send({ shelfId }).expect(200);
+    expect(
+      await connection()
+        .db.collection('books')
+        .findOne({ _id: new Types.ObjectId(approved.bookId) }),
+    ).toMatchObject({ title: 'Rettet titel', coverUrl });
+  });
+
+  it.each([
+    {},
+    { title: '' },
+    { genre: 'Ukendt' },
+    { publicationYear: '2023' },
+    { coverUrl: 'ftp://example.test/cover.jpg' },
+    { title: 'Rettet titel', status: 'approved' },
+    { donor: 'invalid' },
+  ])('rejects invalid changes %j without writing', async (changes) => {
+    const admin = await signIn();
+    const donor = await addUser('user');
+    const donation = await addDonation(donor._id);
+    const { body } = await admin.patch(`${path}/${donation._id}`).send(changes).expect(400);
+    expect(body.error).toEqual(expect.any(String));
+    expect(await connection().db.collection('donations').findOne({ _id: donation._id })).toEqual(
+      donation,
+    );
+  });
+
+  it.each(['approved', 'rejected'])('rejects changes to a %s donation', async (status) => {
+    const admin = await signIn();
+    const donor = await addUser('user');
+    const donation = await addDonation(donor._id, { status });
+    await admin
+      .patch(`${path}/${donation._id}`)
+      .send({ title: 'Rettet titel' })
+      .expect(409, { error: 'Donation already processed' });
+    expect(await connection().db.collection('donations').findOne({ _id: donation._id })).toEqual(
+      donation,
+    );
+  });
+
+  it('validates the donation id and returns 404 for an unknown donation', async () => {
+    const admin = await signIn();
+    await admin.patch(`${path}/invalid`).send({ title: 'Rettet titel' }).expect(400);
+    await admin
+      .patch(`${path}/${new Types.ObjectId()}`)
+      .send({ title: 'Rettet titel' })
+      .expect(404);
+  });
+
+  it('requires an admin session to edit a donation', async () => {
+    const donor = await addUser('user');
+    const donation = await addDonation(donor._id);
+    const url = `${path}/${donation._id}`;
+    await request(app).patch(url).send({ title: 'Rettet titel' }).expect(401);
+    for (const role of ['user', 'volunteer']) {
+      const agent = await signIn(role);
+      await agent.patch(url).send({ title: 'Rettet titel' }).expect(403);
+    }
+    expect(await connection().db.collection('donations').findOne({ _id: donation._id })).toEqual(
+      donation,
+    );
+  });
+
   it('lists only pending donations newest first without donor information', async () => {
     const admin = await signIn();
     const donor = await addUser('user');

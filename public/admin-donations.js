@@ -20,6 +20,12 @@
   const shelfError = byId('donation-shelf-error');
   const approvalStatus = byId('donation-approval-status');
   const approvalError = byId('donation-approval-error');
+  const editButton = byId('donation-edit');
+  const editForm = byId('donation-edit-form');
+  const editFields = byId('donation-edit-fields');
+  const editError = byId('donation-edit-error');
+  const saveButton = byId('donation-edit-save');
+  const cancelEditButton = byId('donation-edit-cancel');
   const endpoint = '/api/admin/donations';
   const dateFormat = new Intl.DateTimeFormat('da-DK', {
     day: 'numeric',
@@ -31,6 +37,10 @@
   let detailRequest = 0;
   let donationToApprove;
   let approving = false;
+  let selectedDonation;
+  let saving = false;
+
+  byId('donation-edit-year').max = new Date().getFullYear();
 
   function showMessage(element, message = '') {
     element.textContent = message;
@@ -39,11 +49,16 @@
 
   function updateApprovalControls() {
     shelfSelect.disabled = approving || shelfSelect.options.length === 1;
-    approveButton.disabled = shelfSelect.disabled || !shelfSelect.value;
+    approveButton.disabled = shelfSelect.disabled || !shelfSelect.value || !editForm.hidden;
+    editButton.disabled = approving || !editForm.hidden;
+    for (const button of rows.querySelectorAll('button')) {
+      button.disabled = approving || !editForm.hidden;
+    }
   }
 
   function resetApproval() {
     donationToApprove = undefined;
+    selectedDonation = undefined;
     approvalForm.hidden = true;
     shelfSelect.options.length = 1;
     shelfSelect.value = '';
@@ -116,6 +131,7 @@
       if (!response.ok) throw new Error('Donation unavailable');
       const donation = await response.json();
       if (currentRequest !== detailRequest) return;
+      selectedDonation = donation;
       renderDetails(donation);
       if (donation.status === 'pending') {
         donationToApprove = id;
@@ -133,7 +149,102 @@
     approving = value;
     approvalForm.setAttribute('aria-busy', String(value));
     updateApprovalControls();
-    for (const button of rows.querySelectorAll('button')) button.disabled = value;
+  }
+
+  function readDonationChanges() {
+    const changes = {};
+    for (const input of editFields.elements) {
+      const value = input.value.trim();
+      if (value === String(selectedDonation[input.name] ?? '')) continue;
+      if (input.name === 'publicationYear') {
+        changes[input.name] = value ? input.valueAsNumber : null;
+      } else {
+        changes[input.name] = value || null;
+      }
+    }
+    return changes;
+  }
+
+  function openEditor() {
+    if (selectedDonation?.status !== 'pending' || approving || !editForm.hidden) return;
+    for (const input of editFields.elements) {
+      input.value = selectedDonation[input.name] ?? '';
+    }
+    showMessage(approvalError);
+    showMessage(approvalStatus);
+    showMessage(editError);
+    editForm.hidden = false;
+    saveButton.disabled = true;
+    updateApprovalControls();
+    byId('donation-edit-title').focus();
+  }
+
+  function closeEditor() {
+    editForm.hidden = true;
+    updateApprovalControls();
+    editButton.focus();
+  }
+
+  function setSaving(value) {
+    saving = value;
+    editForm.setAttribute('aria-busy', String(value));
+    editFields.disabled = value;
+    cancelEditButton.disabled = value;
+    saveButton.disabled = value;
+  }
+
+  async function saveDonation(event) {
+    event.preventDefault();
+    if (editForm.hidden || saving || panel.hidden) return;
+    const changes = readDonationChanges();
+    if (!Object.keys(changes).length) return;
+    const url = `${endpoint}/${encodeURIComponent(selectedDonation.id)}`;
+    const retryMessage = 'Kunne ikke gemme ændringerne. Prøv igen.';
+    let refreshList = false;
+    showMessage(editError);
+    setSaving(true);
+    try {
+      const response = await fetch(url, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(changes),
+      });
+      if (response.ok) {
+        selectedDonation = await response.json();
+        renderDetails(selectedDonation);
+        const rowButton = rows.querySelector('button[aria-pressed="true"]');
+        rowButton.querySelector('strong').textContent = selectedDonation.title;
+        rowButton.querySelector('span').textContent = selectedDonation.author;
+        closeEditor();
+        showMessage(approvalStatus, 'Donationen er opdateret.');
+      } else if (response.status === 404 || response.status === 409) {
+        refreshList = true;
+        closeEditor();
+        showMessage(
+          approvalError,
+          response.status === 409
+            ? 'Donationen er allerede behandlet.'
+            : 'Donationen findes ikke længere.',
+        );
+      } else {
+        const messages = {
+          400: 'Kontrollér oplysningerne og prøv igen.',
+          401: 'Log ind igen for at gemme ændringerne.',
+          403: 'Du skal være administrator for at redigere donationen.',
+        };
+        showMessage(editError, messages[response.status] ?? retryMessage);
+      }
+    } catch {
+      showMessage(editError, retryMessage);
+    } finally {
+      setSaving(false);
+    }
+    if (refreshList) {
+      await loadDonations();
+      if (!panel.hidden) approvalError.focus();
+    } else if (!editError.hidden) {
+      editError.focus();
+    }
   }
 
   async function approveDonation(event) {
@@ -234,7 +345,7 @@
   }
 
   async function loadDonations() {
-    if (loadingList || approving) return;
+    if (loadingList || approving || !editForm.hidden) return;
     loadingList = true;
     const selectedId = rows.querySelector('button[aria-pressed="true"]')?.dataset.donationId;
     const selectedShelfId = shelfSelect.value;
@@ -279,6 +390,12 @@
   window.addEventListener('focus', loadDonations);
   shelfSelect.addEventListener('change', updateApprovalControls);
   approvalForm.addEventListener('submit', approveDonation);
+  editButton.addEventListener('click', openEditor);
+  cancelEditButton.addEventListener('click', closeEditor);
+  editForm.addEventListener('input', () => {
+    saveButton.disabled = saving || !Object.keys(readDonationChanges()).length;
+  });
+  editForm.addEventListener('submit', saveDonation);
   cover.addEventListener('error', () => {
     cover.hidden = true;
   });

@@ -29,6 +29,16 @@ export async function findByIdWithDonorName(id) {
   return Donation.findById(id).populate('donor', 'name -_id').lean();
 }
 
+export async function updatePending(id, changes) {
+  return Donation.findOneAndUpdate(
+    { _id: id, status: 'pending' },
+    { $set: changes },
+    { returnDocument: 'after' },
+  )
+    .populate('donor', 'name -_id')
+    .lean();
+}
+
 export async function markApproved(id, { session } = {}) {
   return Donation.findOneAndUpdate(
     { _id: id, status: 'pending' },
