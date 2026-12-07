@@ -70,6 +70,10 @@ export function markNeedsReshelving(id, options) {
   return updateLoanedBookStatus(id, 'needs_reshelving', options);
 }
 
+export function markLost(id, options) {
+  return updateLoanedBookStatus(id, 'lost', options);
+}
+
 export async function findAll() {
   return withShelf(Book.find());
 }

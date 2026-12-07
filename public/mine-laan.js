@@ -1,4 +1,4 @@
-/* global document */
+/* global document, window */
 
 const table = document.querySelector('#my-loans-table');
 const summary = document.querySelector('#my-loans-summary');
@@ -30,6 +30,8 @@ const reportSend = document.querySelector('#loan-report-send');
 const reportCancel = document.querySelector('#loan-report-cancel');
 const reportClose = document.querySelector('#loan-report-close');
 let reportTrigger;
+const lostConfirmation =
+  'Er du sikker på, at du har mistet bogen? Lånet afsluttes, og det kan ikke fortrydes.';
 
 function openReport(button, title) {
   reportTrigger = button;
@@ -61,6 +63,8 @@ reportForm.addEventListener('submit', async (event) => {
   const formData = new FormData(reportForm);
   const type = formData.get('type');
   const note = formData.get('note').trim();
+  const lost = type === 'lost_by_borrower';
+  if (lost && !window.confirm(lostConfirmation)) return;
   const body = JSON.stringify(note ? { type, note } : { type });
   reportFields.disabled = true;
   reportSend.disabled = true;
@@ -75,6 +79,11 @@ reportForm.addEventListener('submit', async (event) => {
       body,
     });
     if (response.status !== 201) throw new Error('Report was not created');
+    // A lost book is no longer an active loan, so it leaves the list at once.
+    if (lost) {
+      showLoans(activeLoans.filter(({ id }) => id !== reportTrigger.dataset.loanId));
+      updateSummary();
+    }
     reportForm.hidden = true;
     reportSuccess.hidden = false;
     reportClose.hidden = false;
