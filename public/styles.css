@@ -1260,6 +1260,14 @@ body {
   color: var(--color-muted);
 }
 
+/* BRU-13: "1 medlem venter" under the author, as in the mockup. */
+.my-loan-waiting {
+  display: block;
+  margin-top: 6px;
+  color: var(--color-primary);
+  font-weight: 650;
+}
+
 .my-loans-page :focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 3px;
@@ -1584,5 +1592,76 @@ body {
 }
 
 .members-status.is-error {
+  color: #9b1c1c;
+}
+
+/* ADM-16: follow-up on long loans with pings, under the Udlån tab. */
+.loan-follow-up {
+  margin-top: 40px;
+}
+
+.loan-follow-up h2 {
+  margin: 0 0 4px;
+}
+
+.loan-follow-up-intro {
+  margin: 0 0 16px;
+  color: var(--color-muted);
+}
+
+.loan-follow-up-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.loan-follow-up-form input {
+  width: 8rem;
+}
+
+/* On narrow screens the table scrolls sideways instead of breaking words letter by letter. */
+.loan-follow-up .admin-review-list {
+  overflow-x: auto;
+}
+
+.loan-follow-up table {
+  min-width: 40rem;
+}
+
+.loan-follow-up td {
+  padding: 12px 16px;
+  vertical-align: top;
+  overflow-wrap: break-word;
+}
+
+.loan-follow-up td strong,
+.loan-follow-up td span {
+  display: block;
+}
+
+.loan-follow-up td span,
+.loan-follow-up td time {
+  color: var(--color-muted);
+}
+
+.loan-follow-up .admin-review-list td time {
+  padding: 0;
+}
+
+.loan-follow-up .loan-follow-up-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.loan-follow-up-actions a {
+  color: var(--color-primary);
+  font-weight: 650;
+}
+
+.loan-follow-up [role='alert'] {
   color: #9b1c1c;
 }

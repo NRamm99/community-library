@@ -113,12 +113,20 @@ function loanDate(loanedAt) {
   });
 }
 
+// BRU-13: only the number of waiting members is shown, never who they are.
+function waitingText(pingCount) {
+  return pingCount === 1 ? '1 medlem venter' : `${pingCount} medlemmer venter`;
+}
+
 // textContent is used everywhere so a title or author can never become HTML.
-function loanRow({ id, bookId, title, author, coverUrl, loanedAt, shelf }) {
+function loanRow({ id, bookId, title, author, coverUrl, loanedAt, shelf, pingCount }) {
   const link = textElement('a', 'my-loan-title', title);
   link.href = `/book.html?id=${encodeURIComponent(bookId)}`;
   const text = document.createElement('div');
   text.append(link, ' ', textElement('span', 'my-loan-author', author));
+  if (pingCount > 0) {
+    text.append(' ', textElement('span', 'my-loan-waiting', waitingText(pingCount)));
+  }
   const book = document.createElement('div');
   book.className = 'my-loan-book';
   book.append(coverElement(coverUrl), text);
