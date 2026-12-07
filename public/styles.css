@@ -1273,8 +1273,36 @@ body {
   outline-offset: 3px;
 }
 
+/* Return choices use the table action and the existing form colours. */
+.my-loans-table-wrapper .my-loans-table {
+  min-width: 42rem;
+  margin-top: 0;
+}
+
+.my-loans-table .primary-button {
+  min-height: 43px;
+  padding-inline: 16px;
+}
+
+.return-loan-status {
+  margin: 16px 0 0;
+  color: var(--color-primary);
+  font-weight: 650;
+}
+
 .loan-report {
   width: min(28rem, calc(100% - 2rem));
+  padding: 24px;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-page);
+  color: var(--color-text);
+}
+
+.return-loan-dialog {
+  width: min(34rem, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
   padding: 24px;
   border: 1px solid var(--color-border);
   border-radius: 16px;
@@ -1331,6 +1359,70 @@ body {
 .loan-report button:disabled {
   opacity: 0.6;
   cursor: default;
+}
+
+.return-loan-dialog::backdrop {
+  background: rgb(31 42 36 / 40%);
+}
+
+.return-loan-dialog form {
+  display: grid;
+  gap: 16px;
+}
+
+.return-loan-dialog h2 {
+  font-size: 1.5rem;
+}
+
+.return-loan-dialog p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.return-loan-title {
+  font-weight: 700;
+}
+
+.return-loan-shelf {
+  color: var(--color-muted);
+}
+
+.return-loan-dialog fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+}
+
+.return-loan-dialog legend {
+  padding-inline: 4px;
+  font-weight: 650;
+}
+
+.return-loan-dialog label {
+  display: flex;
+  align-items: start;
+  gap: 10px;
+  padding-block: 8px;
+  cursor: pointer;
+}
+
+.return-loan-dialog input {
+  flex: 0 0 auto;
+  margin-top: 6px;
+  accent-color: var(--color-primary);
+}
+
+.return-loan-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.return-loan-dialog .secondary-button:disabled {
+  opacity: 0.6;
+  cursor: progress;
 }
 
 /* Book collection uses the existing administration table and form styles. */

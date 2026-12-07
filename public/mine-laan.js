@@ -5,6 +5,20 @@ const summary = document.querySelector('#my-loans-summary');
 const emptyMessage = document.querySelector('#my-loans-empty');
 const errorMessage = document.querySelector('#my-loans-error');
 const loginMessage = document.querySelector('#my-loans-login');
+const loanList = document.querySelector('#my-loans-list');
+const returnHelp = document.querySelector('#return-loan-help');
+const returnDialog = document.querySelector('#return-loan-dialog');
+const returnForm = document.querySelector('#return-loan-form');
+const returnError = document.querySelector('#return-loan-error');
+const returnStatus = document.querySelector('#return-loan-status');
+const normalPlacement = document.querySelector('#return-placement-shelf');
+const unknownPlacement = document.querySelector('#return-placement-unknown');
+
+let activeLoans = [];
+let greetingName = null;
+let selectedLoan = null;
+let returnTrigger = null;
+let returning = false;
 
 const reportDialog = document.querySelector('#loan-report');
 const reportBook = document.querySelector('#loan-report-book');
@@ -119,7 +133,8 @@ function waitingText(pingCount) {
 }
 
 // textContent is used everywhere so a title or author can never become HTML.
-function loanRow({ id ,bookId, title, author, coverUrl, loanedAt, shelf, pingCount }) {
+function loanRow(loan) {
+  const { id, bookId, title, author, coverUrl, loanedAt, shelf, pingCount } = loan;
   const link = textElement('a', 'my-loan-title', title);
   link.href = `/book.html?id=${encodeURIComponent(bookId)}`;
   const text = document.createElement('div');
@@ -136,7 +151,13 @@ function loanRow({ id ,bookId, title, author, coverUrl, loanedAt, shelf, pingCou
   reportButton.dataset.loanId = id;
   reportButton.setAttribute('aria-haspopup', 'dialog');
   reportButton.addEventListener('click', () => openReport(reportButton, title));
-  const actions = cell(reportButton);
+
+  const returnButton = textElement('button', 'primary-button', 'Aflever');
+  returnButton.type = 'button';
+  returnButton.setAttribute('aria-label', `Aflever ${title}`);
+  returnButton.addEventListener('click', () => openReturnDialog(loan, returnButton));
+
+  const actions = cell(returnButton, ' ', reportButton);
   actions.className = 'my-loans-actions';
 
   const row = document.createElement('tr');
@@ -158,20 +179,105 @@ async function memberName() {
   }
 }
 
-async function showSummary(count) {
-  const name = await memberName();
-  summary.textContent = name ? `${name} · ${countText(count)}` : countText(count);
+function updateSummary() {
+  const count = countText(activeLoans.length);
+  summary.textContent = greetingName ? `${greetingName} · ${count}` : count;
   summary.hidden = false;
 }
 
+async function showSummary() {
+  greetingName = await memberName();
+  // Read the current count after the greeting arrives, including any completed returns.
+  updateSummary();
+}
+
 function showLoans(loans) {
-  if (loans.length === 0) {
-    emptyMessage.hidden = false;
+  activeLoans = loans;
+  table.querySelector('tbody').replaceChildren(...loans.map(loanRow));
+  table.hidden = loans.length === 0;
+  loanList.hidden = loans.length === 0;
+  returnHelp.hidden = loans.length === 0;
+  emptyMessage.hidden = loans.length !== 0;
+}
+
+function openReturnDialog(loan, trigger) {
+  if (returning || returnDialog.open) return;
+  selectedLoan = loan;
+  returnTrigger = trigger;
+  returnForm.reset();
+  returnError.hidden = true;
+  returnStatus.hidden = true;
+  document.querySelector('#return-loan-title').textContent = loan.title;
+  document.querySelector('#return-loan-shelf').textContent = shelfText(loan.shelf);
+  returnDialog.showModal();
+  normalPlacement.focus();
+}
+
+function setReturning(value) {
+  returning = value;
+  returnForm.setAttribute('aria-busy', String(value));
+  for (const control of returnForm.querySelectorAll('input, button')) control.disabled = value;
+}
+
+// Responses are not rendered, so errors cannot reveal another member's information.
+async function sendReturn(loanId, unknown) {
+  const options = { method: 'POST' };
+  if (unknown) {
+    options.headers = { 'Content-Type': 'application/json' };
+    options.body = JSON.stringify({ placement: 'unknown' });
+  }
+  try {
+    const response = await fetch(`/api/loans/${encodeURIComponent(loanId)}/return`, options);
+    if (response.status === 200) return null;
+    if (response.status === 401) return 'Log ind igen for at aflevere bogen.';
+    if (response.status === 403 || response.status === 404) return 'Lånet kan ikke afleveres her.';
+    if (response.status === 409) return 'Lånet er allerede afsluttet.';
+    if (response.status === 400) return 'Tjek afleveringsvalget og prøv igen.';
+  } catch {
+    // A failed request uses the same general message as an unexpected server answer.
+  }
+  return 'Kunne ikke aflevere bogen. Prøv igen.';
+}
+
+returnForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (returning || !selectedLoan) return;
+  const loan = selectedLoan;
+  const unknown = unknownPlacement.checked;
+  returnError.hidden = true;
+  setReturning(true);
+  const error = await sendReturn(loan.id, unknown);
+  setReturning(false);
+  if (error) {
+    returnError.textContent = error;
+    returnError.hidden = false;
+    returnError.focus();
     return;
   }
-  table.querySelector('tbody').replaceChildren(...loans.map(loanRow));
-  table.hidden = false;
-}
+  showLoans(activeLoans.filter(({ id }) => id !== loan.id));
+  updateSummary();
+  returnStatus.textContent = unknown
+    ? 'Bogen er afleveret og afventer hyldeplads.'
+    : 'Bogen er afleveret.';
+  returnStatus.hidden = false;
+  returnDialog.close();
+  returnStatus.focus();
+});
+
+document.querySelector('#return-loan-cancel').addEventListener('click', () => {
+  if (!returning) returnDialog.close();
+});
+
+returnDialog.addEventListener('cancel', (event) => {
+  if (returning) event.preventDefault();
+});
+
+returnDialog.addEventListener('close', () => {
+  selectedLoan = null;
+  const focusTarget = returnTrigger?.isConnected ? returnTrigger : returnStatus;
+  returnTrigger = null;
+  focusTarget.focus();
+});
 
 // A failed request, an error answer and an answer that is not a list all count as failed.
 async function getLoans() {
@@ -194,7 +300,7 @@ async function showPage() {
     errorMessage.hidden = false;
   } else {
     showLoans(loans);
-    await showSummary(loans.length);
+    await showSummary();
   }
 }
 
