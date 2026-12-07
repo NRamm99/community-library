@@ -122,10 +122,20 @@ describe('my loans page', () => {
       within(table)
         .getAllByRole('columnheader')
         .map((cell) => cell.textContent),
-    ).toEqual(['Bog', 'Lånt den', 'Fast hyldeplads']);
+    ).toEqual(['Bog', 'Lånt den', 'Fast hyldeplads', 'Handling']);
     expect(rowTexts(table)).toEqual([
-      ['Månen over Møllegade Sofie Holm', longDate(maanen.loanedAt), 'Hylde A03 – Romaner'],
-      ['Natten har øjne Lea Nørgaard', longDate(natten.loanedAt), 'Ingen hyldeplads registreret'],
+      [
+        'Månen over Møllegade Sofie Holm',
+        longDate(maanen.loanedAt),
+        'Hylde A03 – Romaner',
+        'Aflever',
+      ],
+      [
+        'Natten har øjne Lea Nørgaard',
+        longDate(natten.loanedAt),
+        'Ingen hyldeplads registreret',
+        'Aflever',
+      ],
     ]);
   });
 
