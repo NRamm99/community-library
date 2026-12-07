@@ -63,6 +63,15 @@ export async function findByIdForAdmin(id) {
   return withBookAndBorrower(Loan.findById(id));
 }
 
+// Admin only: the borrower's e-mail is included so the admin can make contact.
+export async function findActiveLoanedBeforeForAdmin(loanedBefore) {
+  return Loan.find({ active: true, loanedAt: { $lte: loanedBefore } })
+    .sort({ loanedAt: 1, _id: 1 })
+    .populate('book', 'title author')
+    .populate('borrower', 'name email')
+    .lean();
+}
+
 // Runs work(session) in one transaction. Mongoose retries it after a write conflict.
 export function withTransaction(work) {
   return Loan.db.transaction(work);

@@ -1,4 +1,4 @@
-/* global document */
+/* global document, window */
 
 const roleLabels = { user: 'Bruger', volunteer: 'Frivillig', admin: 'Admin' };
 
@@ -194,4 +194,39 @@ async function loadMemberDetails(id) {
   }
 }
 
+// A link to #medlem/<id> (fx from the follow-up list under Udlån) opens that member's details.
+// Clicks are handled here instead of on hashchange, so clicking the same link twice still works.
+const memberLinkPrefix = '#medlem/';
+
+// A broken link such as #medlem/%E0 cannot be decoded. It is then looked up as it is,
+// so the server answers 400 and the usual "Kunne ikke hente medlemmet" message is shown.
+function memberIdFromHash(hash) {
+  const id = hash.slice(memberLinkPrefix.length);
+  try {
+    return decodeURIComponent(id);
+  } catch {
+    return id;
+  }
+}
+
+function openMemberFromLink(hash) {
+  if (!hash.startsWith(memberLinkPrefix)) return false;
+  const id = memberIdFromHash(hash);
+  if (!id) return false;
+  // Clicking the tab lets admin-books.js, which owns the tab switching, show the members panel.
+  document.querySelector('#members-tab').click();
+  loadMemberDetails(id);
+  return true;
+}
+
+document.addEventListener('click', (event) => {
+  const link = event.target.closest?.(`a[href^="${memberLinkPrefix}"]`);
+  if (!link) return;
+  event.preventDefault();
+  const hash = link.getAttribute('href');
+  window.history.replaceState(null, '', hash);
+  openMemberFromLink(hash);
+});
+
 loadMembers();
+openMemberFromLink(window.location.hash);
