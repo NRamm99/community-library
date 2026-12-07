@@ -4,6 +4,7 @@ import { listAdminBooks, updateBook } from '../services/adminBookService.js';
 import { getAdminLoan, listAdminLoans } from '../services/adminLoanService.js';
 import {
   approveDonation,
+  editDonation,
   getDonationDetails,
   listPendingDonations,
 } from '../services/donationService.js';
@@ -35,6 +36,11 @@ export async function listDonations(_req, res) {
 
 export async function showDonation(req, res) {
   const donation = await getDonationDetails(req.params.donationId);
+  res.set('Cache-Control', 'no-store').status(200).json(donation);
+}
+
+export async function updateDonation(req, res) {
+  const donation = await editDonation({ donationId: req.params.donationId, input: req.body });
   res.set('Cache-Control', 'no-store').status(200).json(donation);
 }
 

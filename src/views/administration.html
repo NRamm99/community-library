@@ -105,9 +105,93 @@
                 </div>
                 <p id="donation-shelf-status" role="status" aria-live="polite" hidden></p>
                 <p id="donation-shelf-error" role="alert" hidden></p>
-                <button id="donation-approve" type="submit" class="primary-button" disabled>
-                  Godkend og tilføj
-                </button>
+                <div class="admin-book-actions">
+                  <button id="donation-approve" type="submit" class="primary-button" disabled>
+                    Godkend og tilføj
+                  </button>
+                  <button id="donation-edit" type="button" class="secondary-button">
+                    Redigér oplysninger
+                  </button>
+                </div>
+              </form>
+              <form
+                id="donation-edit-form"
+                class="donation-form admin-donation-approval"
+                aria-labelledby="donation-edit-heading"
+                hidden
+              >
+                <h3 id="donation-edit-heading">Redigér oplysninger</h3>
+                <p
+                  id="donation-edit-error"
+                  class="form-error"
+                  tabindex="-1"
+                  role="alert"
+                  hidden
+                ></p>
+                <fieldset id="donation-edit-fields" class="donation-grid">
+                  <div class="donation-field">
+                    <label for="donation-edit-title">Titel</label>
+                    <input id="donation-edit-title" name="title" maxlength="200" required />
+                  </div>
+                  <div class="donation-field">
+                    <label for="donation-edit-author">Forfatter</label>
+                    <input id="donation-edit-author" name="author" maxlength="200" required />
+                  </div>
+                  <div class="donation-field">
+                    <label for="donation-edit-genre">Genre</label>
+                    <select id="donation-edit-genre" name="genre" required>
+                      <option value="Billedbog">Billedbog</option>
+                      <option value="Krimi">Krimi</option>
+                      <option value="Mad">Mad</option>
+                      <option value="Natur">Natur</option>
+                      <option value="Roman">Roman</option>
+                    </select>
+                  </div>
+                  <div class="donation-field">
+                    <label for="donation-edit-type">Bogtype</label>
+                    <select id="donation-edit-type" name="type" required>
+                      <option value="fiction">Fiktion</option>
+                      <option value="nonfiction">Fakta</option>
+                    </select>
+                  </div>
+                  <div class="donation-field">
+                    <label for="donation-edit-age-group">Aldersgruppe</label>
+                    <select id="donation-edit-age-group" name="ageGroup" required>
+                      <option value="Børn">Børn</option>
+                      <option value="Unge">Unge</option>
+                      <option value="Voksne">Voksne</option>
+                    </select>
+                  </div>
+                  <div class="donation-field">
+                    <label for="donation-edit-year">Udgivelsesår</label>
+                    <input
+                      id="donation-edit-year"
+                      name="publicationYear"
+                      type="number"
+                      min="1"
+                      step="1"
+                    />
+                  </div>
+                  <div class="donation-field donation-field-wide">
+                    <label for="donation-edit-description">Beskrivelse</label>
+                    <textarea
+                      id="donation-edit-description"
+                      name="description"
+                      rows="3"
+                      maxlength="2000"
+                    ></textarea>
+                  </div>
+                  <div class="donation-field donation-field-wide">
+                    <label for="donation-edit-cover">Forside-URL</label>
+                    <input id="donation-edit-cover" name="coverUrl" type="url" maxlength="500" />
+                  </div>
+                </fieldset>
+                <div class="admin-book-actions">
+                  <button id="donation-edit-save" type="submit" class="primary-button">Gem</button>
+                  <button id="donation-edit-cancel" type="button" class="secondary-button">
+                    Annuller
+                  </button>
+                </div>
               </form>
             </article>
           </div>

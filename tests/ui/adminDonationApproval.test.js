@@ -34,6 +34,7 @@ function api({
   donations = [first, second],
   readShelves = () => Response.json(shelves),
   approve = (id, _options, state) => approveDonation(id, state),
+  edit,
 } = {}) {
   const state = { pending: [...donations] };
   const fetchApi = vi.fn(async (url, options) => {
@@ -48,6 +49,7 @@ function api({
         return approve(suffix.slice(0, -'/approve'.length), options, state);
       }
       const donation = state.pending.find(({ id }) => id === suffix);
+      if (edit && options?.method === 'PATCH') return edit(donation, options, state);
       return donation
         ? Response.json(donation)
         : Response.json({ error: 'Donation not found' }, { status: 404 });
@@ -95,6 +97,82 @@ async function expectStatus(panel, text) {
 }
 
 afterEach(() => page?.window.close());
+
+describe('admin donation editing', () => {
+  function openEditor(panel) {
+    panel.getByRole('button', { name: 'Redigér oplysninger' }).click();
+    return within(panel.getByRole('form', { name: 'Redigér oplysninger' }));
+  }
+
+  function enterTitle(editor, title) {
+    fireEvent.input(editor.getByRole('textbox', { name: 'Titel' }), { target: { value: title } });
+  }
+
+  it('edits only changed fields, refreshes the details and preserves the shelf selection', async () => {
+    const { panel, server } = await openPage({
+      edit: (donation, options) => Response.json({ ...donation, ...JSON.parse(options.body) }),
+    });
+    const { select, button } = await chooseShelf(panel);
+    const editor = openEditor(panel);
+    expect(editor.getByRole('textbox', { name: 'Titel' }).value).toBe(first.title);
+    expect(button.disabled).toBe(true);
+    enterTitle(editor, 'Rettet titel');
+    fireEvent.input(editor.getByRole('textbox', { name: 'Forside-URL' }), {
+      target: { value: 'https://example.test/ny.jpg' },
+    });
+    editor.getByRole('button', { name: 'Gem' }).click();
+
+    await panel.findByRole('heading', { name: 'Rettet titel' });
+    expect(panel.getByRole('button', { name: /Rettet titel/ })).toBeTruthy();
+    expect(select.value).toBe(shelves[0].id);
+    expect(button.disabled).toBe(false);
+    const [[url, options]] = approvalRequests(server);
+    expect(url).toBe(`${path}/${first.id}`);
+    expect(JSON.parse(options.body)).toEqual({
+      title: 'Rettet titel',
+      coverUrl: 'https://example.test/ny.jpg',
+    });
+  });
+
+  it('cancels without saving or carrying the draft into the next edit', async () => {
+    const { panel, server } = await openPage();
+    const editor = openEditor(panel);
+    enterTitle(editor, 'Rettet titel');
+    editor.getByRole('button', { name: 'Annuller' }).click();
+    expect(approvalRequests(server)).toEqual([]);
+    expect(openEditor(panel).getByRole('textbox', { name: 'Titel' }).value).toBe(first.title);
+  });
+
+  it.each([400, 'network'])('preserves the draft when saving fails with %s', async (failure) => {
+    const { panel } = await openPage({
+      edit: () =>
+        failure === 'network'
+          ? Promise.reject(new Error('Unavailable'))
+          : Response.json({ error: 'Invalid donation data' }, { status: 400 }),
+    });
+    const editor = openEditor(panel);
+    enterTitle(editor, 'Rettet titel');
+    editor.getByRole('button', { name: 'Gem' }).click();
+    expect(await editor.findByRole('alert')).toBeTruthy();
+    expect(editor.getByRole('textbox', { name: 'Titel' }).value).toBe('Rettet titel');
+    expect(editor.getByRole('button', { name: 'Gem' }).disabled).toBe(false);
+  });
+
+  it('refreshes the pending list when the edited donation was already processed', async () => {
+    const { panel } = await openPage({
+      edit: (donation, _options, state) => {
+        state.pending = state.pending.filter(({ id }) => id !== donation.id);
+        return Response.json({ error: 'Donation already processed' }, { status: 409 });
+      },
+    });
+    const editor = openEditor(panel);
+    enterTitle(editor, 'Rettet titel');
+    editor.getByRole('button', { name: 'Gem' }).click();
+    expect((await panel.findByRole('alert')).textContent).toMatch(/allerede behandlet/i);
+    await panel.findByRole('heading', { name: second.title });
+    expect(panel.queryByRole('button', { name: new RegExp(first.title) })).toBeNull();
+  });
+});
 
 describe('admin donation approval', () => {
   it('requires an explicit shelf choice and labels shelf options with their code and genre', async () => {

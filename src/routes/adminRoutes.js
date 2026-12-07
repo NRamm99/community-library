@@ -12,6 +12,7 @@ import {
   showDonation,
   showLoan,
   showUser,
+  updateDonation,
 } from '../controllers/adminController.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { requireRole } from '../middleware/requireRole.js';
@@ -24,6 +25,7 @@ router.get('/users', listUsers);
 router.get('/users/:userId', showUser);
 router.get('/donations', listDonations);
 router.get('/donations/:donationId', showDonation);
+router.patch('/donations/:donationId', updateDonation);
 router.patch('/donations/:donationId/approve', approvePendingDonation);
 router.get('/loans', listLoans);
 router.get('/loans/:loanId', showLoan);

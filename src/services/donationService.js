@@ -7,6 +7,7 @@ import {
   findByIdWithDonorName,
   findPending,
   markApproved,
+  updatePending,
   withDonationTransaction,
 } from '../repositories/donationRepository.js';
 import { findById as findShelfById } from '../repositories/shelfRepository.js';
@@ -15,6 +16,7 @@ import { closeDonationNotification, notifyDonation } from './notificationService
 
 // In the same order as the form, so the error message lists the fields the way they are shown.
 const requiredFields = ['title', 'author', 'genre', 'type', 'ageGroup'];
+const optionalFields = ['publicationYear', 'description', 'coverUrl'];
 const allowedValues = { genre: genres, type: bookTypes, ageGroup: ageGroups };
 const maxLengths = { title: 200, author: 200, description: 2000, coverUrl: 500 };
 
@@ -30,19 +32,19 @@ function checkLength(field, text) {
 }
 
 // Every required field is checked before anything is thrown, so one message can name them all.
-function readRequiredFields(input) {
-  for (const field of requiredFields) {
+function readRequiredFields(input, fieldNames = requiredFields) {
+  for (const field of fieldNames) {
     if (!isMissing(input[field]) && typeof input[field] !== 'string') {
       throw new ValidationError(`${field} must be text`);
     }
   }
-  const missing = requiredFields.filter((field) => isMissing(input[field]));
+  const missing = fieldNames.filter((field) => isMissing(input[field]));
   if (missing.length > 0) {
     throw new ValidationError(`Missing required fields: ${missing.join(', ')}`);
   }
 
   const fields = {};
-  for (const field of requiredFields) {
+  for (const field of fieldNames) {
     const value = input[field].trim();
     if (allowedValues[field] && !allowedValues[field].includes(value)) {
       throw new ValidationError(`Unknown ${field}`);
@@ -137,10 +139,39 @@ export async function getDonationDetails(donationId) {
   if (!mongoose.isObjectIdOrHexString(donationId)) throw new ValidationError('Invalid donation id');
   const donation = await findByIdWithDonorName(donationId);
   if (!donation) throw new NotFoundError('Donation not found');
+  return adminDonation(donation);
+}
+
+function adminDonation(donation) {
   return {
     ...publicDonation(donation),
     donor: donation.donor ? { name: donation.donor.name } : null,
   };
+}
+
+export async function editDonation({ donationId, input }) {
+  if (!mongoose.isObjectIdOrHexString(donationId)) throw new ValidationError('Invalid donation id');
+  if (typeof input !== 'object' || input === null || Array.isArray(input)) {
+    throw new ValidationError('Invalid donation data');
+  }
+  const fields = Object.keys(input);
+  if (fields.length === 0) throw new ValidationError('Provide at least one donation field');
+  if (fields.some((field) => !requiredFields.includes(field) && !optionalFields.includes(field))) {
+    throw new ValidationError('Only editable donation fields may be changed');
+  }
+
+  const changes = readRequiredFields(
+    input,
+    fields.filter((field) => requiredFields.includes(field)),
+  );
+  if (fields.includes('publicationYear')) changes.publicationYear = readPublicationYear(input);
+  if (fields.includes('description')) changes.description = readOptionalText(input, 'description');
+  if (fields.includes('coverUrl')) changes.coverUrl = readCoverUrl(input);
+
+  const donation = await updatePending(donationId, changes);
+  if (donation) return adminDonation(donation);
+  if (await existsById(donationId)) throw new ConflictError('Donation already processed');
+  throw new NotFoundError('Donation not found');
 }
 
 function donatedBook(

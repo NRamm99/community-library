@@ -28,6 +28,14 @@
     {
       "key": "donationId",
       "value": ""
+    },
+    {
+      "key": "pendingDonationId",
+      "value": ""
+    },
+    {
+      "key": "processedDonationId",
+      "value": ""
     }
   ],
   "item": [
@@ -264,6 +272,189 @@
               "});"
             ]
           }
+        }
+      ]
+    },
+    {
+      "name": "Edit disposable donations (local test only)",
+      "description": "Run this folder in order with the cookie jar enabled against a dedicated local test instance. Set adminEmail, adminPassword, pendingDonationId and processedDonationId locally. The pending donation is updated by the title request. Use a separate approved or rejected donation for the conflict case.",
+      "item": [
+        {
+          "name": "Log in as admin",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{donationEditLoginBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"donationEditLoginBody\", JSON.stringify({",
+                  "  email: pm.variables.get(\"adminEmail\"),",
+                  "  password: pm.variables.get(\"adminPassword\")",
+                  "}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Admin login succeeds', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read pending donation",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/donations/{{pendingDonationId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The editable fixture is pending', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const donation = pm.response.json();",
+                  "  pm.expect(donation.status).to.equal('pending');",
+                  "  pm.collectionVariables.set('donationBeforeEdit', JSON.stringify(donation));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Correct title",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/admin/donations/{{pendingDonationId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"Rettet donationstitel\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The patch returns 200 and preserves all other donation details', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const before = JSON.parse(pm.collectionVariables.get('donationBeforeEdit'));",
+                  "  pm.expect(pm.response.json()).to.deep.equal({ ...before, title: 'Rettet donationstitel' });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject status edit",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/admin/donations/{{pendingDonationId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"approved\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('A patch cannot change the status', () => {",
+                  "  pm.response.to.have.status(400);",
+                  "  pm.expect(pm.response.json().error).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject processed donation edit",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/admin/donations/{{processedDonationId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"Rettet donationstitel\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('A processed donation returns a conflict', () => {",
+                  "  pm.response.to.have.status(409);",
+                  "  pm.expect(pm.response.json().error).to.equal('Donation already processed');",
+                  "});"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
