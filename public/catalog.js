@@ -10,6 +10,7 @@ const list = document.querySelector('#book-list');
 const emptyMessage = document.querySelector('#catalog-empty');
 const noMatchMessage = document.querySelector('#catalog-no-match');
 const errorMessage = document.querySelector('#catalog-error');
+const loginMessage = document.querySelector('#catalog-login');
 const filterForm = document.querySelector('#filter-form');
 const missingOption = document.querySelector('#filter-missing');
 
@@ -133,6 +134,7 @@ async function getBooks(filters) {
   const query = filters.toString();
   try {
     const response = await fetch(query ? `/api/books?${query}` : '/api/books');
+    if (response.status === 401) return 'login-required';
     if (!response.ok) return null;
     const books = await response.json();
     return Array.isArray(books) ? books : null;
@@ -158,7 +160,9 @@ async function showCatalog() {
   const [books, role] = await Promise.all([getBooks(filters), getRole()]);
   missingOption.hidden = role !== 'volunteer' && role !== 'admin';
 
-  if (books === null) {
+  if (books === 'login-required') {
+    loginMessage.hidden = false;
+  } else if (books === null) {
     errorMessage.hidden = false;
   } else if (books.length === 0) {
     (filters.size > 0 ? noMatchMessage : emptyMessage).hidden = false;

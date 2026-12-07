@@ -228,7 +228,6 @@ describe('catalog list', () => {
   });
 
   it.each([
-    ['a 401 answer', () => Response.json({ error: 'Authentication required' }, { status: 401 })],
     ['a 500 answer', () => Response.json({ error: 'Internal server error' }, { status: 500 })],
     ['an answer that is not a list', () => Response.json({ books: [] })],
   ])('shows an error and no list after %s', async (_case, answer) => {
