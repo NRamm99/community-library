@@ -9,6 +9,7 @@ import {
   listLoans,
   listLoansForFollowUp,
   listUsers,
+  rejectPendingDonation,
   showAdministration,
   showDonation,
   showLoan,
@@ -28,6 +29,7 @@ router.get('/donations', listDonations);
 router.get('/donations/:donationId', showDonation);
 router.patch('/donations/:donationId', updateDonation);
 router.patch('/donations/:donationId/approve', approvePendingDonation);
+router.patch('/donations/:donationId/reject', rejectPendingDonation);
 router.get('/loans', listLoans);
 // Must come before /loans/:loanId, or "follow-up" would be read as a loan id.
 router.get('/loans/follow-up', listLoansForFollowUp);

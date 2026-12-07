@@ -736,6 +736,202 @@
           ]
         }
       ]
+    },
+    {
+      "name": "ADM-11: Reject a disposable donation (local test only)",
+      "description": "Run this folder in order in one Collection Runner run with the cookie jar enabled against a dedicated local test instance. Fill the existing member and admin credential variables locally. Every run creates a fresh pending donation through the member API and rejects it as admin. The rejected donation stays in this test database and never becomes a book.",
+      "item": [
+        {
+          "name": "Log in as the member creating the disposable fixture",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{approvalLoginBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('approvalLoginBody', JSON.stringify({",
+                  "  email: pm.variables.get('memberEmail'),",
+                  "  password: pm.variables.get('memberPassword')",
+                  "}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns a member session', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create a fresh disposable pending donation",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/donations",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{rejectionFixtureBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const title = 'ADM-11 disposable Postman donation ' + pm.variables.replaceIn('{{$randomUUID}}');",
+                  "pm.variables.set('rejectionFixtureTitle', title);",
+                  "pm.variables.set('rejectionFixtureBody', JSON.stringify({",
+                  "  title, author: 'Postman test author', genre: 'Roman', type: 'fiction',",
+                  "  ageGroup: 'Voksne', publicationYear: null, coverUrl: null,",
+                  "  description: 'Disposable donation for local ADM-11 approval testing.'",
+                  "}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Creates a new pending test donation', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "  const donation = pm.response.json();",
+                  "  pm.expect(donation.id).to.match(/^[0-9a-f]{24}$/i);",
+                  "  pm.expect(donation.status).to.eql('pending');",
+                  "  pm.expect(donation.title).to.eql(pm.variables.get('rejectionFixtureTitle'));",
+                  "  pm.variables.set('rejectionDonationId', donation.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Log in as the approving admin",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{approvalLoginBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('approvalLoginBody', JSON.stringify({",
+                  "  email: pm.variables.get('adminEmail'),",
+                  "  password: pm.variables.get('adminPassword')",
+                  "}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns an admin session', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().role).to.eql('admin');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject the disposable donation",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/admin/donations/{{rejectionDonationId}}/reject"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Rejects the pending donation with 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json()).to.eql({ id: pm.variables.get('rejectionDonationId'), status: 'rejected' });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject the same donation again",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/admin/donations/{{rejectionDonationId}}/reject"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Refuses to process a rejected donation again', () => {",
+                  "  pm.response.to.have.status(409);",
+                  "  pm.expect(pm.response.json()).to.eql({ error: 'Donation already processed' });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }
