@@ -7,6 +7,7 @@ import {
   editDonation,
   getDonationDetails,
   listPendingDonations,
+  rejectDonation,
 } from '../services/donationService.js';
 
 const administrationView = fileURLToPath(new URL('../views/administration.html', import.meta.url));
@@ -46,6 +47,11 @@ export async function updateDonation(req, res) {
 
 export async function approvePendingDonation(req, res) {
   const donation = await approveDonation({ donationId: req.params.donationId, input: req.body });
+  res.set('Cache-Control', 'no-store').status(200).json(donation);
+}
+
+export async function rejectPendingDonation(req, res) {
+  const donation = await rejectDonation({ donationId: req.params.donationId });
   res.set('Cache-Control', 'no-store').status(200).json(donation);
 }
 
