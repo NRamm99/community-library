@@ -100,14 +100,20 @@ function roleSelect(id, name, role) {
 }
 
 // textContent is used everywhere so a name or e-mail can never become HTML.
-function memberRow({ id, name, email, role }) {
+function memberRow({ id, name, email, role, isGlobalAdmin }) {
   const row = document.createElement('tr');
   const member = cell(
     textElement('span', 'member-name', name),
     ' ',
     textElement('span', 'member-email', email),
   );
-  row.append(member, cell(roleSelect(id, name, role)), cell(detailsButton(id, name)));
+  const select = roleSelect(id, name, role);
+  // The server refuses to change the global admin's role, so the dropdown is locked as well.
+  if (isGlobalAdmin) {
+    select.disabled = true;
+    select.title = 'Den globale admin kan ikke ændre rolle';
+  }
+  row.append(member, cell(select), cell(detailsButton(id, name)));
   return row;
 }
 
@@ -125,7 +131,8 @@ async function currentUserId() {
 // If the current user cannot be read, nothing is locked and the server still says no.
 async function lockOwnRole() {
   const own = roleSelects.get(await currentUserId());
-  if (!own) return;
+  // The global admin's dropdown is already locked, with its own explanation.
+  if (!own || own.disabled) return;
   own.disabled = true;
   own.title = 'Du kan ikke ændre din egen rolle';
 }

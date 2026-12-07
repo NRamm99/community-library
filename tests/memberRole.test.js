@@ -38,6 +38,7 @@ describe('changeMemberRole', () => {
       name: 'Maja Lund',
       email: 'maja@example.test',
       role: 'volunteer',
+      isGlobalAdmin: false,
     });
   });
 

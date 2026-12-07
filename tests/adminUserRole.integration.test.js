@@ -58,6 +58,7 @@ describe('PATCH /api/admin/users/:userId/role', () => {
       name: 'Maja Lund',
       email: member.email,
       role: 'volunteer',
+      isGlobalAdmin: false,
     });
     expect(await storedRole(member._id)).toBe('volunteer');
   });
@@ -107,7 +108,7 @@ describe('PATCH /api/admin/users/:userId/role', () => {
       .expect(200);
 
     expect(text).not.toContain(before.passwordHash);
-    expect(Object.keys(body).sort()).toEqual(['email', 'id', 'name', 'role']);
+    expect(Object.keys(body).sort()).toEqual(['email', 'id', 'isGlobalAdmin', 'name', 'role']);
     expect((await storedUser(member._id)).sessionVersion).toBe(before.sessionVersion);
   });
 

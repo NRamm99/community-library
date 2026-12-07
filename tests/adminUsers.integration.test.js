@@ -11,7 +11,7 @@ import { hashPassword } from '../src/security/passwordHash.js';
 import { useTestDatabase } from './helpers/testDatabase.js';
 
 const usersPath = '/api/admin/users';
-const memberFields = ['email', 'id', 'name', 'role'];
+const memberFields = ['email', 'id', 'isGlobalAdmin', 'name', 'role'];
 
 describe('GET /api/admin/users', () => {
   const getConnection = useTestDatabase();
@@ -57,9 +57,22 @@ describe('GET /api/admin/users', () => {
         name: 'Alma Holm',
         email: volunteer.email,
         role: 'volunteer',
+        isGlobalAdmin: false,
       },
-      { id: user._id.toString(), name: 'Maja Lund', email: user.email, role: 'user' },
-      { id: admin._id.toString(), name: 'Zed Admin', email: admin.email, role: 'admin' },
+      {
+        id: user._id.toString(),
+        name: 'Maja Lund',
+        email: user.email,
+        role: 'user',
+        isGlobalAdmin: false,
+      },
+      {
+        id: admin._id.toString(),
+        name: 'Zed Admin',
+        email: admin.email,
+        role: 'admin',
+        isGlobalAdmin: false,
+      },
     ]);
   });
 

@@ -5,8 +5,8 @@ import { findAll, findById, updateRole } from '../repositories/userRepository.js
 const memberRoles = ['user', 'volunteer', 'admin'];
 
 // Only these fields leave the service, so a password hash or reset token is never returned.
-function publicMember({ _id, name, email, role }) {
-  return { id: _id.toString(), name, email, role };
+function publicMember({ _id, name, email, role, isGlobalAdmin }) {
+  return { id: _id.toString(), name, email, role, isGlobalAdmin: isGlobalAdmin === true };
 }
 
 function activeLoan({ _id, book, loanedAt }) {
@@ -41,6 +41,8 @@ export async function changeMemberRole({ userId, role, actorId }) {
 
   const user = await findById(userId);
   if (!user) throw new NotFoundError('Member not found');
+  // ASSUMPTION: every request that targets the global admin is refused, even for the same role.
+  if (user.isGlobalAdmin) throw new ConflictError('The global admin role cannot be changed');
   // An admin who demotes themselves would lock themselves out of the administration page.
   if (user._id.toString() === actorId) {
     throw new ConflictError('You cannot change your own role');

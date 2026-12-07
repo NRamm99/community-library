@@ -37,6 +37,7 @@ describe('getMemberDetails', () => {
       name: 'Maja Lund',
       email: 'maja@example.test',
       role: 'user',
+      isGlobalAdmin: false,
       activeLoans: [
         {
           id: 'loan-1',
