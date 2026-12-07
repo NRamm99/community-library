@@ -1243,6 +1243,14 @@ body {
   color: var(--color-muted);
 }
 
+/* BRU-13: "1 medlem venter" under the author, as in the mockup. */
+.my-loan-waiting {
+  display: block;
+  margin-top: 6px;
+  color: var(--color-primary);
+  font-weight: 650;
+}
+
 .my-loans-page :focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 3px;

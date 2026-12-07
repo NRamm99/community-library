@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { findActiveByBorrower } from '../src/repositories/loanRepository.js';
+import { countByLoan } from '../src/repositories/pingRepository.js';
 import { listMyLoans } from '../src/services/loanService.js';
 
 vi.mock('../src/repositories/loanRepository.js', () => ({ findActiveByBorrower: vi.fn() }));
+vi.mock('../src/repositories/pingRepository.js', () => ({ countByLoan: vi.fn() }));
 vi.mock('../src/repositories/bookRepository.js', () => ({}));
 
 const id = (value) => ({ toString: () => value });
@@ -19,6 +21,8 @@ function storedLoan(loanId, title, loanedAt, book = {}) {
 }
 
 beforeEach(() => vi.resetAllMocks());
+// BRU-13: these loans have no pings. Set after the reset, so it does not depend on Vitest's reset rules.
+beforeEach(() => countByLoan.mockResolvedValue(new Map()));
 
 describe('listMyLoans', () => {
   it('returns the book, loan date and shelf of every loan without the borrower', async () => {
@@ -38,6 +42,7 @@ describe('listMyLoans', () => {
         coverUrl: 'https://covers.example.test/maanen.jpg',
         loanedAt: new Date('2026-11-04T10:00:00Z'),
         shelf: { code: 'A03', genre: 'Romaner' },
+        pingCount: 0,
       },
     ]);
   });
