@@ -6,9 +6,11 @@ import * as loans from '../src/repositories/loanRepository.js';
 import { returnLoan } from '../src/services/loanService.js';
 
 vi.mock('../src/repositories/bookRepository.js', () => ({
+  findById: vi.fn(),
   markAvailable: vi.fn(),
   markNeedsReshelving: vi.fn(),
 }));
+vi.mock('../src/services/notificationService.js', () => ({ create: vi.fn() }));
 vi.mock('../src/repositories/loanRepository.js', () => ({
   closeActiveLoan: vi.fn(),
   findByIdForBorrower: vi.fn(),
@@ -35,6 +37,7 @@ beforeEach(() => {
   }));
   books.markAvailable.mockResolvedValue(true);
   books.markNeedsReshelving.mockResolvedValue(true);
+  books.findById.mockResolvedValue({ _id: bookId, title: 'Havet imellem os', shelf: null });
 });
 
 describe('returning a loan without finding the shelf', () => {
