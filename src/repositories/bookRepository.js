@@ -53,13 +53,21 @@ export async function markMissing(id, { session } = {}) {
   return result.modifiedCount === 1;
 }
 
-export async function markAvailable(id, { session } = {}) {
+async function updateLoanedBookStatus(id, status, { session } = {}) {
   const result = await Book.updateOne(
     { _id: id, status: 'on_loan' },
-    { $set: { status: 'available' } },
+    { $set: { status } },
     { session },
   );
   return result.modifiedCount === 1;
+}
+
+export function markAvailable(id, options) {
+  return updateLoanedBookStatus(id, 'available', options);
+}
+
+export function markNeedsReshelving(id, options) {
+  return updateLoanedBookStatus(id, 'needs_reshelving', options);
 }
 
 export async function findAll() {

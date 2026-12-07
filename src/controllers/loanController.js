@@ -19,6 +19,10 @@ export async function listMyLoans(req, res) {
 }
 
 export async function returnLoan(req, res) {
-  const loan = await returnOwnLoan({ loanId: req.params.loanId, userId: req.user.id });
+  const loan = await returnOwnLoan({
+    loanId: req.params.loanId,
+    userId: req.user.id,
+    placement: req.body?.placement,
+  });
   res.status(200).json(loan);
 }

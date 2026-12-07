@@ -136,13 +136,13 @@ describe('my loans page', () => {
         'Månen over Møllegade Sofie Holm',
         longDate(maanen.loanedAt),
         'Hylde A03 – Romaner',
-        'Meld problem',
+        'Aflever Meld problem',
       ],
       [
         'Natten har øjne Lea Nørgaard',
         longDate(natten.loanedAt),
         'Ingen hyldeplads registreret',
-        'Meld problem',
+        'Aflever Meld problem',
       ],
     ]);
   });
