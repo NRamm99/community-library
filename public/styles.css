@@ -1187,9 +1187,13 @@ body {
   text-decoration: none;
 }
 
+.my-loans-table-wrapper {
+  margin-top: 24px;
+  overflow-x: auto;
+}
+
 .my-loans-table {
   width: 100%;
-  margin-top: 24px;
   overflow: hidden;
   border: 1px solid var(--color-border);
   border-collapse: separate;
@@ -1213,6 +1217,19 @@ body {
 
 .my-loans-table td {
   border-top: 1px solid var(--color-border);
+}
+
+.my-loans-column-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+
+.my-loans-table .my-loans-actions {
+  text-align: right;
+  white-space: nowrap;
 }
 
 .my-loan-book {
@@ -1257,12 +1274,7 @@ body {
 }
 
 /* Return choices use the table action and the existing form colours. */
-.my-loans-table-scroll {
-  margin-top: 24px;
-  overflow-x: auto;
-}
-
-.my-loans-table-scroll .my-loans-table {
+.my-loans-table-wrapper .my-loans-table {
   min-width: 42rem;
   margin-top: 0;
 }
@@ -1278,6 +1290,15 @@ body {
   font-weight: 650;
 }
 
+.loan-report {
+  width: min(28rem, calc(100% - 2rem));
+  padding: 24px;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-page);
+  color: var(--color-text);
+}
+
 .return-loan-dialog {
   width: min(34rem, calc(100% - 32px));
   max-height: calc(100dvh - 32px);
@@ -1287,6 +1308,57 @@ body {
   border-radius: 16px;
   background: var(--color-page);
   color: var(--color-text);
+}
+
+.loan-report::backdrop {
+  background: rgb(31 42 36 / 45%);
+}
+
+.loan-report h3 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.loan-report fieldset {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.loan-report legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-weight: 700;
+}
+
+.loan-report label[for] {
+  margin-top: 8px;
+}
+
+.loan-report textarea {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+}
+
+.loan-report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.loan-report button:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 
 .return-loan-dialog::backdrop {

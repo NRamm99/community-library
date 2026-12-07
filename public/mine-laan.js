@@ -20,6 +20,75 @@ let selectedLoan = null;
 let returnTrigger = null;
 let returning = false;
 
+const reportDialog = document.querySelector('#loan-report');
+const reportBook = document.querySelector('#loan-report-book');
+const reportForm = document.querySelector('#loan-report-form');
+const reportFields = document.querySelector('#loan-report-fields');
+const reportError = document.querySelector('#loan-report-error');
+const reportSuccess = document.querySelector('#loan-report-success');
+const reportSend = document.querySelector('#loan-report-send');
+const reportCancel = document.querySelector('#loan-report-cancel');
+const reportClose = document.querySelector('#loan-report-close');
+let reportTrigger;
+
+function openReport(button, title) {
+  reportTrigger = button;
+  reportBook.textContent = title;
+  reportForm.reset();
+  reportForm.hidden = false;
+  reportError.hidden = true;
+  reportSuccess.hidden = true;
+  reportClose.hidden = true;
+  reportSend.disabled = true;
+  reportDialog.showModal();
+}
+
+reportForm.addEventListener('change', () => {
+  reportSend.disabled = !reportForm.elements.namedItem('type').value;
+});
+
+reportCancel.addEventListener('click', () => reportDialog.close());
+reportClose.addEventListener('click', () => reportDialog.close());
+reportDialog.addEventListener('cancel', (event) => {
+  if (reportFields.disabled) event.preventDefault();
+});
+reportDialog.addEventListener('close', () => reportTrigger?.focus());
+
+reportForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (!reportDialog.open || reportForm.hidden || reportSend.disabled) return;
+
+  const formData = new FormData(reportForm);
+  const type = formData.get('type');
+  const note = formData.get('note').trim();
+  const body = JSON.stringify(note ? { type, note } : { type });
+  reportFields.disabled = true;
+  reportSend.disabled = true;
+  reportCancel.disabled = true;
+  reportError.hidden = true;
+
+  try {
+    const loanId = encodeURIComponent(reportTrigger.dataset.loanId);
+    const response = await fetch(`/api/loans/${loanId}/reports`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body,
+    });
+    if (response.status !== 201) throw new Error('Report was not created');
+    reportForm.hidden = true;
+    reportSuccess.hidden = false;
+    reportClose.hidden = false;
+    reportClose.focus();
+  } catch {
+    reportError.hidden = false;
+  } finally {
+    reportFields.disabled = false;
+    reportCancel.disabled = false;
+    reportSend.disabled = reportForm.hidden;
+    if (!reportForm.hidden) reportSend.focus();
+  }
+});
+
 function textElement(tag, className, text) {
   const element = document.createElement(tag);
   if (className) element.className = className;
@@ -65,7 +134,7 @@ function waitingText(pingCount) {
 
 // textContent is used everywhere so a title or author can never become HTML.
 function loanRow(loan) {
-  const { bookId, title, author, coverUrl, loanedAt, shelf, pingCount } = loan;
+  const { id, bookId, title, author, coverUrl, loanedAt, shelf, pingCount } = loan;
   const link = textElement('a', 'my-loan-title', title);
   link.href = `/book.html?id=${encodeURIComponent(bookId)}`;
   const text = document.createElement('div');
@@ -77,12 +146,22 @@ function loanRow(loan) {
   book.className = 'my-loan-book';
   book.append(coverElement(coverUrl), text);
 
-  const row = document.createElement('tr');
+  const reportButton = textElement('button', 'secondary-button', 'Meld problem');
+  reportButton.type = 'button';
+  reportButton.dataset.loanId = id;
+  reportButton.setAttribute('aria-haspopup', 'dialog');
+  reportButton.addEventListener('click', () => openReport(reportButton, title));
+
   const returnButton = textElement('button', 'primary-button', 'Aflever');
   returnButton.type = 'button';
   returnButton.setAttribute('aria-label', `Aflever ${title}`);
   returnButton.addEventListener('click', () => openReturnDialog(loan, returnButton));
-  row.append(cell(book), cell(loanDate(loanedAt)), cell(shelfText(shelf)), cell(returnButton));
+
+  const actions = cell(returnButton, ' ', reportButton);
+  actions.className = 'my-loans-actions';
+
+  const row = document.createElement('tr');
+  row.append(cell(book), cell(loanDate(loanedAt)), cell(shelfText(shelf)), actions);
   return row;
 }
 

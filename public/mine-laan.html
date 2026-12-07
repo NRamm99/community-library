@@ -73,14 +73,14 @@
         <a class="secondary-button" href="/login">Log ind</a>
       </div>
       <p id="my-loans-empty" class="my-loans-message" hidden>Du har ingen aktive lån</p>
-      <div id="my-loans-list" class="my-loans-table-scroll" hidden>
+      <div id="my-loans-list" class="my-loans-table-wrapper" hidden>
         <table id="my-loans-table" class="my-loans-table" hidden>
           <thead>
             <tr>
               <th scope="col">Bog</th>
               <th scope="col">Lånt den</th>
               <th scope="col">Fast hyldeplads</th>
-              <th scope="col">Handling</th>
+              <th scope="col"><span class="my-loans-column-label">Handlinger</span></th>
             </tr>
           </thead>
           <tbody></tbody>
@@ -122,6 +122,41 @@
             <button id="return-loan-cancel" type="button" class="secondary-button">Annuller</button>
           </div>
         </form>
+      </dialog>
+      <dialog id="loan-report" class="loan-report" aria-labelledby="loan-report-heading">
+        <h3 id="loan-report-heading">Meld problem</h3>
+        <p id="loan-report-book"></p>
+        <form id="loan-report-form">
+          <fieldset id="loan-report-fields">
+            <legend>Hvad er problemet?</legend>
+            <label
+              ><input type="radio" name="type" value="lost_by_borrower" required autofocus />
+              Mistet</label
+            >
+            <label
+              ><input type="radio" name="type" value="damaged_by_borrower" required />
+              Ødelagt</label
+            >
+            <label
+              ><input type="radio" name="type" value="damaged_at_loan" required /> I stykker ved
+              udlån</label
+            >
+            <label><input type="radio" name="type" value="worn_out" required /> Slidt</label>
+            <label for="loan-report-note">Note (valgfri)</label>
+            <textarea id="loan-report-note" name="note" rows="3" maxlength="2000"></textarea>
+          </fieldset>
+          <p id="loan-report-error" class="my-loans-message" role="alert" hidden>
+            Kunne ikke gemme din melding. Prøv igen.
+          </p>
+          <div class="loan-report-actions">
+            <button id="loan-report-cancel" class="secondary-button" type="button">Annuller</button>
+            <button id="loan-report-send" class="primary-button" type="submit" disabled>
+              Send melding
+            </button>
+          </div>
+        </form>
+        <p id="loan-report-success" role="status" hidden>Din melding er gemt</p>
+        <button id="loan-report-close" class="secondary-button" type="button" hidden>Luk</button>
       </dialog>
     </main>
   </body>
