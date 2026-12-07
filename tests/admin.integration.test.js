@@ -107,9 +107,11 @@ describe('admin routes', () => {
       const { window } = new JSDOM(text, { url, runScripts: 'dangerously' });
       const page = within(window.document.body);
 
-      for (const button of page.getAllByRole('button')) {
+      // The header has its own buttons (search, log out), so only the tab group is checked.
+      const tabs = within(page.getByRole('group', { name: 'Administrationsfaner' }));
+      for (const button of tabs.getAllByRole('button')) {
         fireEvent.click(button);
-        expect(page.getByRole('button', { pressed: true })).toBe(button);
+        expect(tabs.getByRole('button', { pressed: true })).toBe(button);
         expect(window.location.href).toBe(url);
       }
     });
