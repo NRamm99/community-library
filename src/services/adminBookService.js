@@ -3,7 +3,7 @@ import { findAll, updateDetails } from '../repositories/bookRepository.js';
 import { bookDetails } from './bookData.js';
 import { ageGroups, bookTypes, genres } from './bookOptions.js';
 
-// Cover editing belongs to ADM-14. Status and shelf changes have separate workflows.
+// Status and shelf changes have separate workflows.
 const editableFields = [
   'title',
   'author',
@@ -12,9 +12,10 @@ const editableFields = [
   'ageGroup',
   'publicationYear',
   'description',
+  'coverUrl',
 ];
 const allowedValues = { genre: genres, type: bookTypes, ageGroup: ageGroups };
-const maxLengths = { title: 200, author: 200, description: 2000 };
+const maxLengths = { title: 200, author: 200, description: 2000, coverUrl: 500 };
 
 function readYear(value) {
   if (value === null) return null;
@@ -42,6 +43,19 @@ function readText(field, value) {
   return field === 'description' && text === '' ? null : text;
 }
 
+// ASSUMPTION: a cover can be replaced but not removed, so null is rejected.
+function readCoverUrl(value) {
+  if (typeof value !== 'string') throw new ValidationError('coverUrl must be text');
+  const coverUrl = value.trim();
+  if (coverUrl.length > maxLengths.coverUrl) {
+    throw new ValidationError(`coverUrl must not exceed ${maxLengths.coverUrl} characters`);
+  }
+  if (!URL.canParse(coverUrl) || new URL(coverUrl).protocol !== 'https:') {
+    throw new ValidationError('coverUrl must be an https URL');
+  }
+  return coverUrl;
+}
+
 function readChanges(input) {
   if (typeof input !== 'object' || input === null || Array.isArray(input)) {
     throw new ValidationError('Invalid book data');
@@ -53,8 +67,9 @@ function readChanges(input) {
   }
   const changes = {};
   for (const field of keys) {
-    changes[field] =
-      field === 'publicationYear' ? readYear(input[field]) : readText(field, input[field]);
+    if (field === 'publicationYear') changes[field] = readYear(input[field]);
+    else if (field === 'coverUrl') changes[field] = readCoverUrl(input[field]);
+    else changes[field] = readText(field, input[field]);
   }
   return changes;
 }

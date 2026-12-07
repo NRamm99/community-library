@@ -126,8 +126,6 @@ describe('admin book collection', () => {
     expect(panel.getByLabelText('Udgivelsesår').value).toBe('2020');
     expect(panel.queryByLabelText('Status')).toBeNull();
     expect(panel.queryByLabelText('Hylde')).toBeNull();
-    // ASSUMPTION: Cover editing remains in the separate ADM-14 issue.
-    expect(panel.queryByLabelText('Forside')).toBeNull();
 
     fireEvent.input(panel.getByLabelText('Titel'), { target: { value: 'Rettet titel' } });
     fireEvent.submit(form);

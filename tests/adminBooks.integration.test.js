@@ -117,7 +117,7 @@ describe('admin book editing', () => {
     expect(await storedLoans()).toEqual(loansBefore);
   });
 
-  // ASSUMPTION: ADM-13 edits metadata; coverUrl belongs to ADM-14 and shelf/status have their own flows.
+  // ASSUMPTION: this test covers the ADM-13 metadata fields; coverUrl is tested in adminBookCover.integration.test.js and shelf/status have their own flows.
   it('updates all editable metadata and makes it visible immediately to other members', async () => {
     const { agent: admin } = await signIn();
     const { agent: member } = await signIn('user');
@@ -186,7 +186,6 @@ describe('admin book editing', () => {
     ['array body', []],
     ['status update', { title: 'Changed title', status: 'available' }],
     ['shelf update', { shelfId: '65f0c0ffee0000000000abcd' }],
-    ['cover update', { coverUrl: 'https://example.test/other.jpg' }],
   ])('returns 400 for %s and changes nothing', async (_label, input) => {
     const { agent } = await signIn();
     const book = await addBook({ status: 'on_loan' });

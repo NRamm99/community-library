@@ -1,13 +1,14 @@
 {
   "info": {
     "name": "Community Library Admin Books API",
-    "description": "ADM-13: use Collection Runner against a local test instance with a disposable test book. First log in as an admin using the Auth API collection and keep the cookie jar enabled. Set bookId to that test book's ID and updatedTitle to the title you want to save. The successful PATCH permanently changes the test book's title. Set unknownBookId to a valid ObjectId that does not exist in this test database. Run these requests in order in one collection run: the list request temporarily saves the selected book's metadata for the partial-update assertion. Editable fields are title, author, genre, type, ageGroup, publicationYear and description. Status and shelf changes are not allowed; cover updates belong to ADM-14. No credentials are stored in this collection.",
+    "description": "ADM-13: use Collection Runner against a local test instance with a disposable test book. First log in as an admin using the Auth API collection and keep the cookie jar enabled. Set bookId to that test book's ID and updatedTitle to the title you want to save. The successful PATCH permanently changes the test book's title. Set unknownBookId to a valid ObjectId that does not exist in this test database. Run these requests in order in one collection run: the list request temporarily saves the selected book's metadata for the partial-update assertion. Editable fields are title, author, genre, type, ageGroup, publicationYear and description. ADM-14 adds coverUrl (https only, replace but not remove): set updatedCoverUrl, and note the successful cover PATCH permanently changes the test book's cover. Status and shelf changes are not allowed. No credentials are stored in this collection.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     { "key": "baseUrl", "value": "http://localhost:3000" },
     { "key": "bookId", "value": "" },
     { "key": "updatedTitle", "value": "" },
+    { "key": "updatedCoverUrl", "value": "https://example.test/cover.jpg" },
     { "key": "unknownBookId", "value": "000000000000000000000000" }
   ],
   "item": [
@@ -119,6 +120,60 @@
               "  ['author', 'genre', 'type', 'ageGroup', 'publicationYear', 'description', 'coverUrl', 'status', 'shelf'].forEach((field) => {",
               "    pm.expect(book[field], field).to.eql(original[field]);",
               "  });",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Update the test book cover",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/admin/books/{{bookId}}",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{ \"coverUrl\": \"{{updatedCoverUrl}}\" }",
+          "options": { "raw": { "language": "json" } }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Saves the new https cover with 200', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().coverUrl).to.eql(pm.collectionVariables.get('updatedCoverUrl'));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject a cover that is not https",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/admin/books/{{bookId}}",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{ \"coverUrl\": \"http://example.test/cover.jpg\" }",
+          "options": { "raw": { "language": "json" } }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Rejects a non-https cover with 400', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.be.a('string');",
               "});"
             ]
           }
