@@ -168,10 +168,11 @@
             "type": "text/javascript",
             "exec": [
               "pm.test('Returns 200', () => pm.response.to.have.status(200));",
-              "pm.test('Lists the borrowed book without the borrower', () => {",
+              "pm.test('Lists the borrowed book with its ping count but without the borrower', () => {",
               "  const loans = pm.response.json();",
               "  const loan = loans.find(({ bookId }) => bookId === pm.variables.get('bookId'));",
-              "  pm.expect(loan).to.have.all.keys('id', 'bookId', 'title', 'author', 'coverUrl', 'loanedAt', 'shelf');",
+              "  pm.expect(loan).to.have.all.keys('id', 'bookId', 'title', 'author', 'coverUrl', 'loanedAt', 'shelf', 'pingCount');",
+              "  pm.expect(loan.pingCount).to.eql(0);",
               "  loans.forEach((item) => pm.expect(item).to.not.have.property('borrower'));",
               "});",
               "pm.test('Prevents caching', () => pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store'));"
