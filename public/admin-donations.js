@@ -20,6 +20,7 @@
   const shelfError = byId('donation-shelf-error');
   const approvalStatus = byId('donation-approval-status');
   const approvalError = byId('donation-approval-error');
+  const rejectButton = byId('donation-reject');
   const editButton = byId('donation-edit');
   const editForm = byId('donation-edit-form');
   const editFields = byId('donation-edit-fields');
@@ -51,6 +52,7 @@
     shelfSelect.disabled = approving || shelfSelect.options.length === 1;
     approveButton.disabled = shelfSelect.disabled || !shelfSelect.value || !editForm.hidden;
     editButton.disabled = approving || !editForm.hidden;
+    rejectButton.disabled = approving || !editForm.hidden;
     for (const button of rows.querySelectorAll('button')) {
       button.disabled = approving || !editForm.hidden;
     }
@@ -291,6 +293,45 @@
     }
   }
 
+  // Rejecting cannot be undone, so the admin confirms first.
+  async function rejectDonation() {
+    if (rejectButton.disabled || !donationToApprove || panel.hidden) return;
+    if (!window.confirm('Vil du afvise donationen? Det kan ikke fortrydes.')) return;
+
+    const url = `${endpoint}/${encodeURIComponent(donationToApprove)}/reject`;
+    const retryMessage = 'Kunne ikke afvise donationen. Prøv igen.';
+    let refreshList = false;
+    showMessage(approvalError);
+    showMessage(approvalStatus, 'Afviser donationen…');
+    setApproving(true);
+    try {
+      const response = await fetch(url, { method: 'PATCH' });
+      if (response.ok) {
+        refreshList = true;
+        showMessage(approvalStatus, 'Donationen er afvist.');
+      } else {
+        refreshList = response.status === 404 || response.status === 409;
+        const messages = {
+          401: 'Log ind igen for at afvise donationen.',
+          403: 'Du skal være administrator for at afvise donationen.',
+          404: 'Donationen findes ikke længere.',
+          409: 'Donationen er allerede behandlet.',
+        };
+        showMessage(approvalStatus);
+        showMessage(approvalError, messages[response.status] ?? retryMessage);
+      }
+    } catch {
+      showMessage(approvalStatus);
+      showMessage(approvalError, retryMessage);
+    } finally {
+      setApproving(false);
+    }
+    if (refreshList) {
+      await loadDonations();
+      if (!panel.hidden) (approvalError.hidden ? approvalStatus : approvalError).focus();
+    }
+  }
+
   function donationRow(donation, isNew) {
     const row = document.createElement('tr');
     const book = row.insertCell();
@@ -390,6 +431,7 @@
   window.addEventListener('focus', loadDonations);
   shelfSelect.addEventListener('change', updateApprovalControls);
   approvalForm.addEventListener('submit', approveDonation);
+  rejectButton.addEventListener('click', rejectDonation);
   editButton.addEventListener('click', openEditor);
   cancelEditButton.addEventListener('click', closeEditor);
   editForm.addEventListener('input', () => {

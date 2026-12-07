@@ -47,6 +47,14 @@ export async function markApproved(id, { session } = {}) {
   ).lean();
 }
 
+export async function markRejected(id, { session } = {}) {
+  return Donation.findOneAndUpdate(
+    { _id: id, status: 'pending' },
+    { $set: { status: 'rejected' } },
+    { session, returnDocument: 'after' },
+  ).lean();
+}
+
 export async function existsById(id, { session } = {}) {
   return Boolean(await Donation.exists({ _id: id }).session(session));
 }

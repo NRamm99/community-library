@@ -7,6 +7,7 @@ import {
   findByIdWithDonorName,
   findPending,
   markApproved,
+  markRejected,
   updatePending,
   withDonationTransaction,
 } from '../repositories/donationRepository.js';
@@ -213,5 +214,23 @@ export async function approveDonation({ donationId, input }) {
     const book = await createBook(donatedBook(donation, shelf._id), { session });
     await closeDonationNotification(donationId, { session });
     return { id: donation._id.toString(), status: donation.status, bookId: book._id.toString() };
+  });
+}
+
+// ASSUMPTION: rejecting closes the admin's "new donation" task, just like approving does.
+export async function rejectDonation({ donationId }) {
+  if (!mongoose.isObjectIdOrHexString(donationId)) throw new ValidationError('Invalid donation id');
+
+  return withDonationTransaction(async (session) => {
+    const donation = await markRejected(donationId, { session });
+    if (!donation) {
+      if (await existsById(donationId, { session })) {
+        throw new ConflictError('Donation already processed');
+      }
+      throw new NotFoundError('Donation not found');
+    }
+
+    await closeDonationNotification(donationId, { session });
+    return { id: donation._id.toString(), status: donation.status };
   });
 }
