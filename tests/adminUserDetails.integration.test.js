@@ -14,7 +14,7 @@ import { hashPassword } from '../src/security/passwordHash.js';
 import { useTestDatabase } from './helpers/testDatabase.js';
 
 const userPath = (userId) => `/api/admin/users/${userId}`;
-const detailFields = ['activeLoans', 'email', 'id', 'name', 'role'];
+const detailFields = ['activeLoans', 'email', 'id', 'isGlobalAdmin', 'name', 'role'];
 const loanFields = ['author', 'bookId', 'id', 'loanedAt', 'title'];
 
 describe('GET /api/admin/users/:userId', () => {
@@ -87,6 +87,7 @@ describe('GET /api/admin/users/:userId', () => {
       name: 'Maja Lund',
       email: member.email,
       role: 'volunteer',
+      isGlobalAdmin: false,
       activeLoans: [
         {
           id: olderLoan._id.toString(),
