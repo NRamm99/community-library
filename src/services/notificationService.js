@@ -133,6 +133,14 @@ export async function closeDonationNotification(donationId, { session } = {}) {
   );
 }
 
+export async function closeReportNotification(reportId, { session } = {}) {
+  if (!mongoose.isObjectIdOrHexString(reportId)) throw new ValidationError('Invalid report id');
+  await notificationRepository.markHandledByReference(
+    { audience: 'volunteer', type: 'not_on_shelf', referenceType: 'report', referenceId: reportId },
+    { session },
+  );
+}
+
 export async function markHandled({ role, id }, { session } = {}) {
   const audiences = allowedAudiences(role);
   if (!mongoose.isObjectIdOrHexString(id)) throw new ValidationError('Invalid notification id');

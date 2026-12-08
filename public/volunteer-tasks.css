@@ -208,3 +208,15 @@
     padding: 20px;
   }
 }
+
+.task-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.task-actions .task-error {
+  flex-basis: 100%;
+  margin: 0;
+}

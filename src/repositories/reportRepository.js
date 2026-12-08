@@ -17,6 +17,19 @@ export async function hasOpenBookReport({ bookId, type }, { session } = {}) {
   return report !== null;
 }
 
+export async function findById(id, { session } = {}) {
+  return Report.findById(id, null, { session }).lean();
+}
+
+// Only an open not_on_shelf report can be closed, so a second request changes nothing.
+export async function closeOpenBookReport(id, resolution, { session } = {}) {
+  return Report.findOneAndUpdate(
+    { _id: id, type: 'not_on_shelf', closedAt: null },
+    { $set: { closedAt: new Date(), resolution } },
+    { session, returnDocument: 'after' },
+  ).lean();
+}
+
 export function withReportTransaction(work) {
   return Report.db.transaction(work);
 }

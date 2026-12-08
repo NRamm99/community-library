@@ -1,4 +1,12 @@
-import { reportLoanLost, reportMissingBook } from '../services/reportService.js';
+import { reportLoanLost, reportMissingBook, resolveReport } from '../services/reportService.js';
+
+export async function resolveBookReport(req, res) {
+  const report = await resolveReport({
+    reportId: req.params.reportId,
+    resolution: req.body?.resolution,
+  });
+  res.status(200).json(report);
+}
 
 export async function createBookReport(req, res) {
   const report = await reportMissingBook({
