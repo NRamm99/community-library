@@ -484,9 +484,23 @@ body {
   font-weight: 650;
 }
 
-.forgot-password {
+.forgot-password,
+.login-link {
   justify-self: start;
   color: var(--color-primary);
+}
+
+.login-form[hidden] {
+  display: none;
+}
+
+.login-form .form-hint,
+.login-form .form-status {
+  margin: 0;
+}
+
+.login-form .form-hint {
+  color: var(--color-muted);
 }
 
 .member-navigation [hidden] {

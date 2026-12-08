@@ -210,6 +210,55 @@
       ]
     },
     {
+      "name": "Password reset pages",
+      "item": [
+        {
+          "name": "Open forgot password page",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/forgot-password"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns the forgot password form as HTML', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.headers.get('Content-Type')).to.include('text/html');",
+                  "  pm.expect(pm.response.text()).to.include('id=\"forgot-password-form\"');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Open reset password page",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/reset-password"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns the reset password form as HTML', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.headers.get('Content-Type')).to.include('text/html');",
+                  "  pm.expect(pm.response.text()).to.include('id=\"reset-password-form\"');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Password reset (local development)",
       "description": "Run these requests individually in order with a dedicated test account. Set resetEmail, unknownResetEmail and resetNewPassword locally. After reading the latest mail, copy the token from the link fragment into the local resetToken variable. A successful reset changes the test account's password. Clear resetToken when done.",
       "item": [
