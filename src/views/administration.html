@@ -391,20 +391,23 @@
           <ul id="member-details-incidents" aria-labelledby="member-details-incidents-heading"></ul>
         </div>
       </section>
-      <section id="admin-incidents" aria-label="Hændelser" hidden>
-        <label for="incidents-type">Type</label>
-        <select id="incidents-type">
-          <option value="">Alle typer</option>
-          <option value="lost_by_borrower">Mistet</option>
-          <option value="damaged_by_borrower">Ødelagt af låner</option>
-          <option value="damaged_at_loan">I stykker ved udlån</option>
-          <option value="worn_out">Slidt</option>
-        </select>
-        <p id="incidents-loading" role="status" hidden>Henter hændelser…</p>
-        <p id="incidents-error" role="alert" hidden>
+      <section id="admin-incidents" class="admin-panel" aria-label="Hændelser" hidden>
+        <h2>Hændelser</h2>
+        <div class="admin-panel-filter">
+          <label for="incidents-type">Type</label>
+          <select id="incidents-type">
+            <option value="">Alle typer</option>
+            <option value="lost_by_borrower">Mistet</option>
+            <option value="damaged_by_borrower">Ødelagt af låner</option>
+            <option value="damaged_at_loan">I stykker ved udlån</option>
+            <option value="worn_out">Slidt</option>
+          </select>
+        </div>
+        <p id="incidents-loading" class="members-message" role="status" hidden>Henter hændelser…</p>
+        <p id="incidents-error" class="members-message" role="alert" hidden>
           Kunne ikke hente hændelserne. Vælg fanen igen for at prøve igen.
         </p>
-        <p id="incidents-empty" hidden>Ingen hændelser.</p>
+        <p id="incidents-empty" class="members-message" hidden>Ingen hændelser.</p>
         <div id="incidents-list" class="admin-books-table" hidden>
           <table>
             <thead>
@@ -420,12 +423,13 @@
           </table>
         </div>
       </section>
-      <section id="admin-lost" aria-label="Forsvundne" hidden>
-        <p id="lost-loading" role="status" hidden>Henter forsvundne bøger…</p>
-        <p id="lost-error" role="alert" hidden>
+      <section id="admin-lost" class="admin-panel" aria-label="Forsvundne" hidden>
+        <h2>Forsvundne bøger</h2>
+        <p id="lost-loading" class="members-message" role="status" hidden>Henter forsvundne bøger…</p>
+        <p id="lost-error" class="members-message" role="alert" hidden>
           Kunne ikke hente listen. Vælg fanen igen for at prøve igen.
         </p>
-        <p id="lost-empty" hidden>Ingen bøger er væk.</p>
+        <p id="lost-empty" class="members-message" hidden>Ingen bøger er væk.</p>
         <div id="lost-list" class="admin-books-table" hidden>
           <table>
             <thead>

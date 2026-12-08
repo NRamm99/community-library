@@ -564,6 +564,73 @@ body {
   color: var(--color-muted);
 }
 
+/* Forsvundne and Hændelser use the same frame and table as Medlemmer. */
+.admin-panel {
+  margin-top: 32px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+}
+
+.admin-panel h2 {
+  margin: 0;
+  padding: 20px 24px;
+  font-size: 1.75rem;
+  letter-spacing: -0.03em;
+}
+
+.admin-panel table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.admin-panel th,
+.admin-panel td {
+  padding: 14px 24px;
+  border-top: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.admin-panel th {
+  background: var(--color-navigation);
+  color: var(--color-navigation-text);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.admin-panel td strong,
+.admin-panel td span {
+  display: block;
+}
+
+.admin-panel td span {
+  color: var(--color-muted);
+}
+
+.admin-panel time {
+  white-space: nowrap;
+}
+
+.admin-panel-filter {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 24px 20px;
+  font-weight: 650;
+}
+
+.admin-panel-filter select {
+  min-height: 40px;
+  padding: 0 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: #ffffff;
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 400;
+}
+
 .members-message {
   margin: 0;
   padding: 16px 24px 24px;
