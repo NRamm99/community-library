@@ -13,6 +13,22 @@ const detailsError = document.querySelector('#member-details-error');
 const detailsContent = document.querySelector('#member-details-content');
 const loanList = document.querySelector('#member-details-loans');
 const noLoansMessage = document.querySelector('#member-details-no-loans');
+const incidentList = document.querySelector('#member-details-incidents');
+const noIncidentsMessage = document.querySelector('#member-details-no-incidents');
+const incidentsError = document.querySelector('#member-details-incidents-error');
+
+const incidentLabels = {
+  lost_by_borrower: 'Mistet',
+  damaged_by_borrower: 'Ødelagt af låner',
+  damaged_at_loan: 'I stykker ved udlån',
+  worn_out: 'Slidt',
+};
+const incidentDateFormat = new Intl.DateTimeFormat('da-DK', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'Europe/Copenhagen',
+});
 
 // The member whose details were asked for last, so a slow older answer is ignored.
 let shownMemberId = null;
@@ -100,7 +116,7 @@ function roleSelect(id, name, role) {
 }
 
 // textContent is used everywhere so a name or e-mail can never become HTML.
-function memberRow({ id, name, email, role, isGlobalAdmin }) {
+function memberRow({ id, name, email, role, isGlobalAdmin, incidentCount }) {
   const row = document.createElement('tr');
   const member = cell(
     textElement('span', 'member-name', name),
@@ -113,7 +129,9 @@ function memberRow({ id, name, email, role, isGlobalAdmin }) {
     select.disabled = true;
     select.title = 'Den globale admin kan ikke ændre rolle';
   }
-  row.append(member, cell(select), cell(detailsButton(id, name)));
+  // A missing count counts as 0.
+  const incidents = cell(String(incidentCount ?? 0));
+  row.append(member, cell(select), incidents, cell(detailsButton(id, name)));
   return row;
 }
 
@@ -168,6 +186,33 @@ function loanItem({ title, author, loanedAt }) {
   return textElement('li', 'member-loan', `${title} – ${author}, lånt ${date}`);
 }
 
+function incidentItem({ type, createdAt, note, book }) {
+  const title = book?.title ?? 'Ukendt bog';
+  const date = incidentDateFormat.format(new Date(createdAt));
+  const text = `${incidentLabels[type] ?? type} – ${title}, ${date}`;
+  return textElement('li', 'member-incident', note ? `${text} – ${note}` : text);
+}
+
+function showMemberIncidents(incidents) {
+  incidentsError.hidden = incidents !== null;
+  const list = incidents ?? [];
+  incidentList.replaceChildren(...list.map(incidentItem));
+  noIncidentsMessage.hidden = incidents === null || list.length > 0;
+}
+
+// The incidents are fetched apart from the details, so they never hide the contact details.
+async function loadMemberIncidents(id) {
+  let incidents = null;
+  try {
+    const response = await fetch(`/api/admin/users/${encodeURIComponent(id)}/reports`);
+    if (response.ok) incidents = await response.json();
+  } catch {
+    incidents = null;
+  }
+  if (id !== shownMemberId) return;
+  showMemberIncidents(Array.isArray(incidents) ? incidents : null);
+}
+
 function showMemberDetails({ name, email, role, activeLoans }) {
   document.querySelector('#member-details-name').textContent = name;
   document.querySelector('#member-details-email').textContent = email;
@@ -183,6 +228,9 @@ async function loadMemberDetails(id) {
   details.hidden = false;
   detailsContent.hidden = true;
   detailsError.hidden = true;
+  incidentList.replaceChildren();
+  noIncidentsMessage.hidden = true;
+  incidentsError.hidden = true;
   detailsHeading.focus();
 
   let member = null;
@@ -196,6 +244,7 @@ async function loadMemberDetails(id) {
   if (id !== shownMemberId) return;
   if (Array.isArray(member?.activeLoans)) {
     showMemberDetails(member);
+    await loadMemberIncidents(id);
   } else {
     detailsError.hidden = false;
   }

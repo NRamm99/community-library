@@ -62,7 +62,7 @@
         <button id="loans-tab" type="button" aria-pressed="false">Udlån</button>
         <button id="members-tab" type="button" aria-pressed="true">Medlemmer</button>
         <button id="lost-tab" type="button" aria-pressed="false">Forsvundne</button>
-        <button type="button" aria-pressed="false">Hændelser</button>
+        <button id="incidents-tab" type="button" aria-pressed="false">Hændelser</button>
         <button id="books-tab" type="button" aria-pressed="false">Bogsamling</button>
       </div>
       <section id="admin-donations" aria-label="Donationer" hidden>
@@ -356,6 +356,7 @@
             <tr>
               <th scope="col">Medlem</th>
               <th scope="col">Rolle</th>
+              <th scope="col">Mistet eller ødelagt</th>
               <th scope="col">Detaljer</th>
             </tr>
           </thead>
@@ -384,6 +385,39 @@
           <h3>Aktive lån</h3>
           <p id="member-details-no-loans" hidden>Ingen aktive lån.</p>
           <ul id="member-details-loans"></ul>
+          <h3 id="member-details-incidents-heading">Hændelser</h3>
+          <p id="member-details-no-incidents" hidden>Ingen hændelser.</p>
+          <p id="member-details-incidents-error" hidden>Kunne ikke hente hændelserne.</p>
+          <ul id="member-details-incidents" aria-labelledby="member-details-incidents-heading"></ul>
+        </div>
+      </section>
+      <section id="admin-incidents" aria-label="Hændelser" hidden>
+        <label for="incidents-type">Type</label>
+        <select id="incidents-type">
+          <option value="">Alle typer</option>
+          <option value="lost_by_borrower">Mistet</option>
+          <option value="damaged_by_borrower">Ødelagt af låner</option>
+          <option value="damaged_at_loan">I stykker ved udlån</option>
+          <option value="worn_out">Slidt</option>
+        </select>
+        <p id="incidents-loading" role="status" hidden>Henter hændelser…</p>
+        <p id="incidents-error" role="alert" hidden>
+          Kunne ikke hente hændelserne. Vælg fanen igen for at prøve igen.
+        </p>
+        <p id="incidents-empty" hidden>Ingen hændelser.</p>
+        <div id="incidents-list" class="admin-books-table" hidden>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Medlem</th>
+                <th scope="col">Bog</th>
+                <th scope="col">Type</th>
+                <th scope="col">Dato</th>
+                <th scope="col">Note</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
         </div>
       </section>
       <section id="admin-lost" aria-label="Forsvundne" hidden>
@@ -504,6 +538,7 @@
     <script src="/admin-loans.js" defer></script>
     <script src="/admin-loan-follow-up.js" defer></script>
     <script src="/admin-lost-books.js" defer></script>
+    <script src="/admin-incidents.js" defer></script>
     <script>
       const tabs = document.querySelectorAll('.administration-tabs button');
 

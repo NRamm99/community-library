@@ -1,5 +1,6 @@
 import { ConflictError, NotFoundError, ValidationError } from '../errors/index.js';
 import { findActiveByBorrower } from '../repositories/loanRepository.js';
+import { countBorrowerIncidents } from '../repositories/reportRepository.js';
 import { findAll, findById, updateRole } from '../repositories/userRepository.js';
 
 const memberRoles = ['user', 'volunteer', 'admin'];
@@ -20,8 +21,11 @@ function activeLoan({ _id, book, loanedAt }) {
 }
 
 export async function listMembers() {
-  const users = await findAll();
-  return users.map(publicMember);
+  const [users, incidentCounts] = await Promise.all([findAll(), countBorrowerIncidents()]);
+  return users.map((user) => ({
+    ...publicMember(user),
+    incidentCount: incidentCounts.get(user._id.toString()) ?? 0,
+  }));
 }
 
 // findById rejects an id that is not a valid ObjectId with a ValidationError (400).

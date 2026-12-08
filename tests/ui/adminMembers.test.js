@@ -56,6 +56,7 @@ describe('members and roles on the administration page', () => {
     expect(table.getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual([
       'Medlem',
       'Rolle',
+      'Mistet eller ødelagt',
       'Detaljer',
     ]);
     const rows = table.getAllByRole('row').slice(1);
@@ -70,9 +71,9 @@ describe('members and roles on the administration page', () => {
         ),
     );
     expect(cellTexts).toEqual([
-      ['Maja Lund maja.lund@example.test', 'Bruger', 'Vis detaljer'],
-      ['Alma Holm alma.holm@example.test', 'Frivillig', 'Vis detaljer'],
-      ['Liv Sørensen liv.sorensen@example.test', 'Admin', 'Vis detaljer'],
+      ['Maja Lund maja.lund@example.test', 'Bruger', '0', 'Vis detaljer'],
+      ['Alma Holm alma.holm@example.test', 'Frivillig', '0', 'Vis detaljer'],
+      ['Liv Sørensen liv.sorensen@example.test', 'Admin', '0', 'Vis detaljer'],
     ]);
   });
 
