@@ -1,0 +1,179 @@
+{
+  "info": {
+    "name": "Community Library Admin Reports API",
+    "description": "ADM-07: incidents per member. Use Collection Runner against a local test instance. Log in as an admin with the Auth API collection first and keep the cookie jar enabled. Set memberId to a member id and unknownMemberId to a valid ObjectId that does not exist. The requests are read-only. Incidents are the loan reports lost_by_borrower, damaged_by_borrower, damaged_at_loan and worn_out. The 403 for a user or volunteer is checked by the automated tests. No credentials are stored in this collection.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "memberId",
+      "value": ""
+    },
+    {
+      "key": "unknownMemberId",
+      "value": "000000000000000000000000"
+    }
+  ],
+  "item": [
+    {
+      "name": "ADM-07 list incidents without login",
+      "protocolProfileBehavior": {
+        "disableCookies": true
+      },
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/admin/reports"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Requires authentication', () => {",
+              "  pm.response.to.have.status(401);",
+              "  pm.expect(pm.response.json().error).to.be.a('string');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "ADM-07 list incidents",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/admin/reports"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Lists the incidents, newest first, without private fields', () => {",
+              "  pm.response.to.have.status(200);",
+              "  const incidents = pm.response.json();",
+              "  pm.expect(incidents).to.be.an('array');",
+              "  incidents.forEach((item) => {",
+              "    pm.expect(Object.keys(item).sort()).to.eql(['book', 'createdAt', 'id', 'member', 'note', 'type']);",
+              "    pm.expect(item.member).to.not.have.property('email');",
+              "  });",
+              "  const dates = incidents.map((item) => item.createdAt);",
+              "  pm.expect(dates).to.eql([...dates].sort().reverse());",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "ADM-07 list incidents of one type",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/admin/reports?type=worn_out"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Only worn_out incidents are returned', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.response.json().forEach((item) => pm.expect(item.type).to.eql('worn_out'));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "ADM-07 list incidents with an unknown type",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/admin/reports?type=stolen"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('An unknown type is refused', () => {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().error).to.be.a('string');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "ADM-07 list incidents of a member",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/admin/users/{{memberId}}/reports"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Only the incidents of that member are returned', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.response.json().forEach((item) => pm.expect(item.member.id).to.eql(pm.collectionVariables.get('memberId')));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "ADM-07 list incidents of an unknown member",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/admin/users/{{unknownMemberId}}/reports"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('An unknown member gives 404', () => {",
+              "  pm.response.to.have.status(404);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "ADM-07 member list has incidentCount",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/admin/users"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Every member has a whole incidentCount', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.response.json().forEach((member) => pm.expect(member.incidentCount).to.be.a('number'));",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

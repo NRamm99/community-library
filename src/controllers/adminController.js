@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { changeMemberRole, getMemberDetails, listMembers } from '../services/memberService.js';
 import { listAdminBooks, listLostBooks, updateBook } from '../services/adminBookService.js';
+import { listIncidents, listMemberIncidents } from '../services/adminReportService.js';
 import { getAdminLoan, listAdminLoans, listFollowUpLoans } from '../services/adminLoanService.js';
 import {
   approveDonation,
@@ -28,6 +29,19 @@ export async function listUsers(_req, res) {
 export async function showUser(req, res) {
   const member = await getMemberDetails(req.params.userId);
   res.set('Cache-Control', 'no-store').status(200).json(member);
+}
+
+export async function listMemberReports(req, res) {
+  const incidents = await listMemberIncidents({
+    userId: req.params.userId,
+    type: req.query.type,
+  });
+  res.set('Cache-Control', 'no-store').status(200).json(incidents);
+}
+
+export async function listReports(req, res) {
+  const incidents = await listIncidents({ type: req.query.type });
+  res.set('Cache-Control', 'no-store').status(200).json(incidents);
 }
 
 export async function listDonations(_req, res) {
