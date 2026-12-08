@@ -170,7 +170,7 @@ describe('reporting a borrowed book lost', () => {
     ['an unknown type', { type: 'something_else' }],
     ['a missing type', {}],
     ['an object type', { type: { $ne: null } }],
-    ['a type that is not handled yet', { type: 'damaged_at_loan' }],
+    ['a type that is not handled yet', { type: 'worn_out' }],
     ['a note over 2000 characters', { type: 'lost_by_borrower', note: 'a'.repeat(2001) }],
     ['a note that is not text', { type: 'lost_by_borrower', note: { $ne: null } }],
   ])('returns 400 for %s and changes nothing', async (_label, body) => {
