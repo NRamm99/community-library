@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Community Library Loans API",
-    "description": "Run in order against a local test instance with MongoDB running as a replica set and cookies enabled. Set memberEmail and memberPassword for a test account and bookId to the ID of an available test book. The original requests borrow and return bookId, leaving it available. Each run adds an entry to the loan history. The separate BRU-10 folder can also run on its own: set bru10BookId to a DIFFERENT disposable available test book with a registered shelf. It borrows that fixture and returns it with unknown placement, leaving it needs_reshelving while retaining its shelf. Reset that disposable fixture before another run. FRI-04 notifications are outside this folder's scope. The BRU-16 folder needs bru16BookId, a third disposable available book that ends as lost. Keep credentials only in local Postman or Newman values.",
+    "description": "Run in order against a local test instance with MongoDB running as a replica set and cookies enabled. Set memberEmail and memberPassword for a test account and bookId to the ID of an available test book. The original requests borrow and return bookId, leaving it available. Each run adds an entry to the loan history. The separate BRU-10 folder can also run on its own: set bru10BookId to a DIFFERENT disposable available test book with a registered shelf. It borrows that fixture and returns it with unknown placement, leaving it needs_reshelving while retaining its shelf. Reset that disposable fixture before another run. FRI-04 notifications are outside this folder's scope. The BRU-16 folder needs bru16BookId, a third disposable available book that ends as lost. The FRI-05 folder needs fri05BookId (a disposable available book) and a volunteer account in volunteerEmail/volunteerPassword. Keep credentials only in local Postman or Newman values.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -11,7 +11,10 @@
     { "key": "bookId", "value": "" },
     { "key": "loanId", "value": "" },
     { "key": "bru10BookId", "value": "" },
-    { "key": "bru16BookId", "value": "" }
+    { "key": "bru16BookId", "value": "" },
+    { "key": "fri05BookId", "value": "" },
+    { "key": "volunteerEmail", "value": "" },
+    { "key": "volunteerPassword", "value": "" }
   ],
   "item": [
     {
@@ -853,6 +856,274 @@
                 "exec": [
                   "pm.test('A member gets 404 for a lost book', () => {",
                   "  pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "FRI-05 - Register a book as reshelved",
+      "description": "Run this folder in order with cookies enabled. Requires memberEmail/memberPassword, volunteerEmail/volunteerPassword and fri05BookId: a separate disposable available book, never the bookId fixture. The member borrows it and returns it with placement=unknown (needs_reshelving). A member cannot register it as reshelved (403); the volunteer can (200), a repeat gives 409, and the book is available again. Re-running works because the book ends available.",
+      "item": [
+        {
+          "name": "FRI-05 log in as the member",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{fri05MemberLogin}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('fri05MemberLogin', JSON.stringify({ email: pm.variables.get('memberEmail'), password: pm.variables.get('memberPassword') }));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let ready = false;",
+                  "pm.test('Logs in with a disposable FRI-05 fixture configured', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.variables.get('fri05BookId'), 'Set fri05BookId to a disposable book ID').to.match(/^[a-f0-9]{24}$/i);",
+                  "  ready = true;",
+                  "});",
+                  "if (!ready) pm.execution.setNextRequest(null);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "FRI-05 borrow the disposable book",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/books/{{fri05BookId}}/loans"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let ready = false;",
+                  "pm.test('Creates the loan', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.variables.set('fri05LoanId', pm.response.json().id);",
+                  "  ready = true;",
+                  "});",
+                  "if (!ready) pm.execution.setNextRequest(null);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "FRI-05 return it without knowing the shelf",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/loans/{{fri05LoanId}}/return",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"placement\": \"unknown\" }",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let ready = false;",
+                  "pm.test('The book now needs reshelving', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  ready = true;",
+                  "});",
+                  "if (!ready) pm.execution.setNextRequest(null);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "FRI-05 a member cannot register it as reshelved",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/books/{{fri05BookId}}/reshelve"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('A user gets 403', () => {",
+                  "  pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "FRI-05 log in as the volunteer",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{fri05VolunteerLogin}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('fri05VolunteerLogin', JSON.stringify({ email: pm.variables.get('volunteerEmail'), password: pm.variables.get('volunteerPassword') }));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "let ready = false;",
+                  "pm.test('Logs in as a volunteer', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  ready = true;",
+                  "});",
+                  "if (!ready) pm.execution.setNextRequest(null);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "FRI-05 reject an invalid book id",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/books/not-an-id/reshelve"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('An invalid id gives 400', () => {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "FRI-05 register the book as reshelved",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/books/{{fri05BookId}}/reshelve"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The book is available and no member is revealed', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json()).to.eql({ id: pm.variables.get('fri05BookId').toLowerCase(), status: 'available' });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "FRI-05 register it again",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/books/{{fri05BookId}}/reshelve"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('An available book gives 409', () => {",
+                  "  pm.response.to.have.status(409);",
+                  "  pm.expect(pm.response.json()).to.have.property('error');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "FRI-05 read the reshelved book",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/books/{{fri05BookId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The book is available with its shelf', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const book = pm.response.json();",
+                  "  pm.expect(book.status).to.eql('available');",
+                  "  pm.expect(book).to.not.have.property('borrower');",
                   "});"
                 ]
               }

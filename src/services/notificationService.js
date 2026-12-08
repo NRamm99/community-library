@@ -141,6 +141,14 @@ export async function closeReportNotification(reportId, { session } = {}) {
   );
 }
 
+export async function closeReshelvingNotification(bookId, { session } = {}) {
+  if (!mongoose.isObjectIdOrHexString(bookId)) throw new ValidationError('Invalid book id');
+  await notificationRepository.markHandledByReference(
+    { audience: 'volunteer', type: 'needs_reshelving', referenceType: 'book', referenceId: bookId },
+    { session },
+  );
+}
+
 export async function markHandled({ role, id }, { session } = {}) {
   const audiences = allowedAudiences(role);
   if (!mongoose.isObjectIdOrHexString(id)) throw new ValidationError('Invalid notification id');

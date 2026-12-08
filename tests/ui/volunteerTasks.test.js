@@ -109,7 +109,7 @@ describe('volunteer task page', () => {
     );
   });
 
-  it('opens the selected reshelving task without offering resolution actions', async () => {
+  it('opens the selected reshelving task and offers only Sat på plads', async () => {
     const panel = visiblePanel(await loadedPage());
     panel.getByRole('button', { name: 'Vis opgave for En sommer med citrus' }).click();
     const detail = within(panel.getByRole('region', { name: 'Opgavedetaljer' }));
@@ -119,7 +119,9 @@ describe('volunteer task page', () => {
       detail.getByText('Bogen er afleveret og skal sættes på sin faste hyldeplads.'),
     ).toBeTruthy();
     expect(detail.getByText('Ingen hyldeplads registreret')).toBeTruthy();
-    expect(detail.queryAllByRole('button')).toEqual([]);
+    expect(detail.getAllByRole('button').map((button) => button.textContent)).toEqual([
+      'Sat på plads',
+    ]);
     expect(
       panel.getByRole('button', { name: 'Vis opgave for En sommer med citrus', pressed: true }),
     ).toBeTruthy();

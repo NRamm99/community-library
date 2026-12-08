@@ -66,25 +66,43 @@ const lostConfirmation =
   'Er du sikker på, at bogen er væk? Den bliver skjult for medlemmer, og det kan ikke fortrydes.';
 let resolving = false;
 
-// FRI-03: only an open "Find bogen" task can be closed, and it points at its report.
-function canResolve(task, view) {
-  return view.status === 'open' && task.type === 'not_on_shelf' && task.referenceType === 'report';
+// An open task can be closed from its details. The buttons depend on the type of the task:
+// a "Find bogen" task points at its report (FRI-03), a "Sæt på plads" task at the book (FRI-05).
+function taskButtons(task) {
+  if (task.type === 'not_on_shelf' && task.referenceType === 'report') {
+    const url = `/api/reports/${encodeURIComponent(task.referenceId)}/resolve`;
+    return [
+      { label: 'Markér som fundet', primary: true, url, body: { resolution: 'found' } },
+      {
+        label: 'Markér som væk',
+        url,
+        body: { resolution: 'lost' },
+        confirmation: lostConfirmation,
+      },
+    ];
+  }
+  if (task.type === 'needs_reshelving' && task.referenceType === 'book') {
+    const url = `/api/books/${encodeURIComponent(task.referenceId)}/reshelve`;
+    return [{ label: 'Sat på plads', primary: true, url }];
+  }
+  return [];
 }
 
-async function resolveTask(task, resolution, actions) {
+async function closeTask({ url, body, confirmation }, actions) {
   if (resolving) return;
-  if (resolution === 'lost' && !window.confirm(lostConfirmation)) return;
+  if (confirmation && !window.confirm(confirmation)) return;
   resolving = true;
   const buttons = actions.querySelectorAll('button');
   for (const button of buttons) button.disabled = true;
   actions.querySelector('[role="alert"]').hidden = true;
   try {
-    const response = await fetch(`/api/reports/${encodeURIComponent(task.referenceId)}/resolve`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ resolution }),
-    });
-    if (!response.ok) throw new Error('Task was not resolved');
+    const options = { method: 'PATCH' };
+    if (body) {
+      options.headers = { 'Content-Type': 'application/json' };
+      options.body = JSON.stringify(body);
+    }
+    const response = await fetch(url, options);
+    if (!response.ok) throw new Error('Task was not closed');
     await Promise.all(taskViews.map(loadTasks));
   } catch {
     actions.querySelector('[role="alert"]').hidden = false;
@@ -94,14 +112,19 @@ async function resolveTask(task, resolution, actions) {
   }
 }
 
-function resolveActions(task) {
+function taskActions(task) {
   const actions = document.createElement('div');
   actions.className = 'task-actions';
-  const found = textElement('button', 'primary-button', 'Markér som fundet');
-  const lost = textElement('button', 'secondary-button', 'Markér som væk');
-  for (const button of [found, lost]) button.type = 'button';
-  found.addEventListener('click', () => resolveTask(task, 'found', actions));
-  lost.addEventListener('click', () => resolveTask(task, 'lost', actions));
+  for (const action of taskButtons(task)) {
+    const button = textElement(
+      'button',
+      action.primary ? 'primary-button' : 'secondary-button',
+      action.label,
+    );
+    button.type = 'button';
+    button.addEventListener('click', () => closeTask(action, actions));
+    actions.append(button);
+  }
   const error = textElement(
     'p',
     'task-error',
@@ -109,7 +132,7 @@ function resolveActions(task) {
   );
   error.setAttribute('role', 'alert');
   error.hidden = true;
-  actions.append(found, lost, error);
+  actions.append(error);
   return actions;
 }
 
@@ -139,7 +162,7 @@ function showTaskDetails(view) {
     textElement('p', 'task-description', taskType(task.type).description),
     shelf,
   );
-  if (canResolve(task, view)) detail.append(resolveActions(task));
+  if (view.status === 'open' && taskButtons(task).length > 0) detail.append(taskActions(task));
   const handledDate = Date.parse(task.handledAt);
   if (view.status === 'handled' && Number.isFinite(handledDate)) {
     detail.append(
