@@ -70,6 +70,24 @@ export function markNeedsReshelving(id, options) {
   return updateLoanedBookStatus(id, 'needs_reshelving', options);
 }
 
+export async function markFound(id, { session } = {}) {
+  const result = await Book.updateOne(
+    { _id: id, status: 'reported_missing' },
+    { $set: { status: 'available' } },
+    { session },
+  );
+  return result.modifiedCount === 1;
+}
+
+export async function markMissingBookLost(id, { session } = {}) {
+  const result = await Book.updateOne(
+    { _id: id, status: 'reported_missing' },
+    { $set: { status: 'lost' } },
+    { session },
+  );
+  return result.modifiedCount === 1;
+}
+
 export async function findAll() {
   return withShelf(Book.find());
 }

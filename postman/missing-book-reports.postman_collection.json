@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Community Library Missing Book Reports",
-    "description": "Run in order against a local test instance with cookies enabled. Set memberEmail and memberPassword for a local test account and bookId to a fresh available book. The run leaves that book reported missing.",
+    "description": "Run in order against a local test instance with cookies enabled. Set memberEmail and memberPassword for a local test account and bookId to a fresh available book. Set volunteerEmail and volunteerPassword for a volunteer account to run the FRI-03 requests at the end. A run reports the book missing and then marks it found, leaving it available.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -19,6 +19,14 @@
     },
     {
       "key": "bookId",
+      "value": ""
+    },
+    {
+      "key": "volunteerEmail",
+      "value": ""
+    },
+    {
+      "key": "volunteerPassword",
       "value": ""
     }
   ],
@@ -145,6 +153,7 @@
               "  pm.expect(report).to.have.all.keys('id', 'bookId', 'type', 'createdAt');",
               "  pm.expect(report.bookId).to.eql(pm.variables.get('bookId'));",
               "  pm.expect(report.type).to.eql('not_on_shelf');",
+              "  pm.variables.set('reportId', report.id);",
               "});"
             ]
           }
@@ -202,6 +211,250 @@
               "pm.test('Shows the canonical missing status', () => {",
               "  pm.response.to.have.status(200);",
               "  pm.expect(pm.response.json().status).to.eql('reported_missing');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "FRI-03 resolve as a member is forbidden",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/reports/{{reportId}}/resolve",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{ \"resolution\": \"found\" }",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('A user gets 403', () => {",
+              "  pm.response.to.have.status(403);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "FRI-03 log in as the volunteer",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{{volunteerLoginBody}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set('volunteerLoginBody', JSON.stringify({ email: pm.variables.get('volunteerEmail'), password: pm.variables.get('volunteerPassword') }));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Logs in as a volunteer', () => {",
+              "  pm.response.to.have.status(200);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "FRI-03 reject an unknown resolution",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/reports/{{reportId}}/resolve",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{ \"resolution\": \"maybe\" }",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('An unknown resolution gives 400', () => {",
+              "  pm.response.to.have.status(400);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "FRI-03 resolve an unknown report",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/reports/000000000000000000000000/resolve",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{ \"resolution\": \"found\" }",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('An unknown report gives 404', () => {",
+              "  pm.response.to.have.status(404);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "FRI-03 mark the book as found",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/reports/{{reportId}}/resolve",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{ \"resolution\": \"found\" }",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Closes the report and reveals no member', () => {",
+              "  pm.response.to.have.status(200);",
+              "  const report = pm.response.json();",
+              "  pm.expect(report).to.have.all.keys('id', 'bookId', 'type', 'resolution', 'closedAt');",
+              "  pm.expect(report.resolution).to.eql('found');",
+              "  pm.expect(report.id).to.eql(pm.variables.get('reportId'));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "FRI-03 resolve the same report again",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/reports/{{reportId}}/resolve",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{ \"resolution\": \"lost\" }",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('An already closed report gives 409', () => {",
+              "  pm.response.to.have.status(409);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "FRI-03 read the found book",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/books/{{bookId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('The book is available again', () => {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().status).to.eql('available');",
               "});"
             ]
           }

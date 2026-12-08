@@ -1,4 +1,4 @@
-/* global document */
+/* global document, window */
 
 const taskTypes = {
   not_on_shelf: {
@@ -62,6 +62,57 @@ function coverImage(book) {
   return image;
 }
 
+const lostConfirmation =
+  'Er du sikker på, at bogen er væk? Den bliver skjult for medlemmer, og det kan ikke fortrydes.';
+let resolving = false;
+
+// FRI-03: only an open "Find bogen" task can be closed, and it points at its report.
+function canResolve(task, view) {
+  return view.status === 'open' && task.type === 'not_on_shelf' && task.referenceType === 'report';
+}
+
+async function resolveTask(task, resolution, actions) {
+  if (resolving) return;
+  if (resolution === 'lost' && !window.confirm(lostConfirmation)) return;
+  resolving = true;
+  const buttons = actions.querySelectorAll('button');
+  for (const button of buttons) button.disabled = true;
+  actions.querySelector('[role="alert"]').hidden = true;
+  try {
+    const response = await fetch(`/api/reports/${encodeURIComponent(task.referenceId)}/resolve`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ resolution }),
+    });
+    if (!response.ok) throw new Error('Task was not resolved');
+    await Promise.all(taskViews.map(loadTasks));
+  } catch {
+    actions.querySelector('[role="alert"]').hidden = false;
+  } finally {
+    resolving = false;
+    for (const button of buttons) button.disabled = false;
+  }
+}
+
+function resolveActions(task) {
+  const actions = document.createElement('div');
+  actions.className = 'task-actions';
+  const found = textElement('button', 'primary-button', 'Markér som fundet');
+  const lost = textElement('button', 'secondary-button', 'Markér som væk');
+  for (const button of [found, lost]) button.type = 'button';
+  found.addEventListener('click', () => resolveTask(task, 'found', actions));
+  lost.addEventListener('click', () => resolveTask(task, 'lost', actions));
+  const error = textElement(
+    'p',
+    'task-error',
+    'Kunne ikke afslutte opgaven. Opdater siden og prøv igen.',
+  );
+  error.setAttribute('role', 'alert');
+  error.hidden = true;
+  actions.append(found, lost, error);
+  return actions;
+}
+
 // Only known book fields are displayed. Reports, account details and notes are never rendered.
 function showTaskDetails(view) {
   const task = view.items.find(({ id }) => id === view.selectedId);
@@ -88,6 +139,7 @@ function showTaskDetails(view) {
     textElement('p', 'task-description', taskType(task.type).description),
     shelf,
   );
+  if (canResolve(task, view)) detail.append(resolveActions(task));
   const handledDate = Date.parse(task.handledAt);
   if (view.status === 'handled' && Number.isFinite(handledDate)) {
     detail.append(

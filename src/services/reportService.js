@@ -1,14 +1,23 @@
 import mongoose from 'mongoose';
 import { bookReportType, loanReportTypes, maxReportNoteLength } from '../domain/reportTypes.js';
 import { ConflictError, NotFoundError, ValidationError } from '../errors/index.js';
-import { findById as findBook, markMissing } from '../repositories/bookRepository.js';
+import {
+  findById as findBook,
+  markFound,
+  markMissing,
+  markMissingBookLost,
+} from '../repositories/bookRepository.js';
 import { findByIdForBorrower } from '../repositories/loanRepository.js';
 import {
+  closeOpenBookReport,
   create,
+  findById as findReport,
   hasOpenBookReport,
   withReportTransaction,
 } from '../repositories/reportRepository.js';
-import { create as notify } from './notificationService.js';
+import { closeReportNotification, create as notify } from './notificationService.js';
+
+const resolutions = ['found', 'lost'];
 
 function validateId(id, label) {
   if (!mongoose.isObjectIdOrHexString(id)) throw new ValidationError(`Invalid ${label} id`);
@@ -80,5 +89,34 @@ export async function reportMissingBook({ bookId, userId, type, role }) {
     bookId: report.bookId.toString(),
     type: report.type,
     createdAt: report.createdAt,
+  };
+}
+
+// FRI-03: a volunteer closes a "Find bogen" task. The report, the book and the task change together.
+export async function resolveReport({ reportId, resolution }) {
+  validateId(reportId, 'report');
+  if (!resolutions.includes(resolution)) throw new ValidationError('Invalid resolution');
+  const updateBook = resolution === 'found' ? markFound : markMissingBookLost;
+
+  const report = await withReportTransaction(async (session) => {
+    const options = { session };
+    const closed = await closeOpenBookReport(reportId, resolution, options);
+    if (!closed) {
+      if (await findReport(reportId, options)) throw new ConflictError('Report cannot be resolved');
+      throw new NotFoundError('Report not found');
+    }
+    if (!(await updateBook(closed.bookId, options))) {
+      throw new ConflictError('Book is not reported missing');
+    }
+    await closeReportNotification(reportId, options);
+    return closed;
+  });
+
+  return {
+    id: report._id.toString(),
+    bookId: report.bookId.toString(),
+    type: report.type,
+    resolution: report.resolution,
+    closedAt: report.closedAt,
   };
 }
