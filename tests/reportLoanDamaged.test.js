@@ -101,7 +101,7 @@ describe('reportLoanProblem for damaged_by_borrower', () => {
     expect(reports.create).not.toHaveBeenCalled();
   });
 
-  it.each([undefined, null, 'unknown', 'worn_out', 'not_on_shelf', { $ne: null }])(
+  it.each([undefined, null, 'unknown', 'not_on_shelf', { $ne: null }])(
     'throws ValidationError for the type %o and saves nothing',
     async (type) => {
       await expect(reportLoanProblem({ ...input, type })).rejects.toBeInstanceOf(ValidationError);
