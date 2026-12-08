@@ -30,6 +30,16 @@ export async function closeOpenBookReport(id, resolution, { session } = {}) {
   ).lean();
 }
 
+// The reports that made a book lost: the borrower said so, or a volunteer could not find it.
+export async function findLossReports(bookIds) {
+  return Report.find({
+    bookId: { $in: bookIds },
+    $or: [{ type: 'lost_by_borrower' }, { type: 'not_on_shelf', resolution: 'lost' }],
+  })
+    .select('bookId type createdAt closedAt')
+    .lean();
+}
+
 export function withReportTransaction(work) {
   return Report.db.transaction(work);
 }

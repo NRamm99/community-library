@@ -8,6 +8,7 @@ import {
   listDonations,
   listLoans,
   listLoansForFollowUp,
+  listLost,
   listUsers,
   rejectPendingDonation,
   showAdministration,
@@ -35,6 +36,7 @@ router.get('/loans', listLoans);
 router.get('/loans/follow-up', listLoansForFollowUp);
 router.get('/loans/:loanId', showLoan);
 router.get('/books', listBooks);
+router.get('/books/lost', listLost);
 router.patch('/books/:bookId', editBook);
 router.patch('/users/:userId/role', changeRole);
 
