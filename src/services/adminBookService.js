@@ -1,5 +1,6 @@
 import { NotFoundError, ValidationError } from '../errors/index.js';
-import { findAll, updateDetails } from '../repositories/bookRepository.js';
+import { findAll, findLost, updateDetails } from '../repositories/bookRepository.js';
+import { findLossReports } from '../repositories/reportRepository.js';
 import { bookDetails } from './bookData.js';
 import { ageGroups, bookTypes, genres } from './bookOptions.js';
 
@@ -83,4 +84,39 @@ export async function updateBook({ bookId, input }) {
   const book = await updateDetails(bookId, changes);
   if (!book) throw new NotFoundError('Book not found');
   return bookDetails(book);
+}
+
+// A borrower's report is dated when it was made, a volunteer's when the task was closed.
+function lossOf({ type, createdAt, closedAt }) {
+  return type === 'lost_by_borrower'
+    ? { reason: 'lost_by_borrower', lostAt: createdAt }
+    : { reason: 'not_found', lostAt: closedAt };
+}
+
+function newestLoss(reports) {
+  return reports.map(lossOf).sort((a, b) => b.lostAt - a.lostAt)[0] ?? null;
+}
+
+// Only the listed fields are returned, so the borrower, the reporter and any notes stay private.
+// ASSUMPTION: a lost book without a report is still listed, with an unknown reason and date.
+export async function listLostBooks() {
+  const books = await findLost();
+  if (books.length === 0) return [];
+
+  const reports = await findLossReports(books.map(({ _id }) => _id));
+  const reportsByBook = Map.groupBy(reports, ({ bookId }) => bookId.toString());
+
+  return books
+    .map((book) => {
+      const loss = newestLoss(reportsByBook.get(book._id.toString()) ?? []);
+      return {
+        id: book._id.toString(),
+        title: book.title,
+        author: book.author,
+        shelf: book.shelf ? { code: book.shelf.code, genre: book.shelf.genre } : null,
+        lostAt: loss?.lostAt ?? null,
+        reason: loss?.reason ?? null,
+      };
+    })
+    .sort((a, b) => (b.lostAt?.getTime() ?? -Infinity) - (a.lostAt?.getTime() ?? -Infinity));
 }

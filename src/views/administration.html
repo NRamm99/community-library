@@ -48,7 +48,9 @@
           </nav>
           <nav class="staff-navigation" aria-label="Frivillig og administration" hidden>
             <a href="/frivillig" data-role-link="volunteer" hidden>Frivillig</a>
-            <a href="/api/admin/administration" data-role-link="admin" aria-current="page" hidden>Administration</a>
+            <a href="/api/admin/administration" data-role-link="admin" aria-current="page" hidden
+              >Administration</a
+            >
           </nav>
         </div>
       </div>
@@ -59,7 +61,7 @@
         <button id="donations-tab" type="button" aria-pressed="false">Donationer</button>
         <button id="loans-tab" type="button" aria-pressed="false">Udlån</button>
         <button id="members-tab" type="button" aria-pressed="true">Medlemmer</button>
-        <button type="button" aria-pressed="false">Forsvundne</button>
+        <button id="lost-tab" type="button" aria-pressed="false">Forsvundne</button>
         <button type="button" aria-pressed="false">Hændelser</button>
         <button id="books-tab" type="button" aria-pressed="false">Bogsamling</button>
       </div>
@@ -384,6 +386,26 @@
           <ul id="member-details-loans"></ul>
         </div>
       </section>
+      <section id="admin-lost" aria-label="Forsvundne" hidden>
+        <p id="lost-loading" role="status" hidden>Henter forsvundne bøger…</p>
+        <p id="lost-error" role="alert" hidden>
+          Kunne ikke hente listen. Vælg fanen igen for at prøve igen.
+        </p>
+        <p id="lost-empty" hidden>Ingen bøger er væk.</p>
+        <div id="lost-list" class="admin-books-table" hidden>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Bog</th>
+                <th scope="col">Hylde</th>
+                <th scope="col">Dato</th>
+                <th scope="col">Årsag</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
       <section id="admin-books" class="members" aria-labelledby="books-heading" hidden>
         <h2 id="books-heading">Bogsamling</h2>
         <p id="books-loading" class="members-message" role="status" hidden>Henter bøger…</p>
@@ -481,6 +503,7 @@
     <script src="/admin-donations.js" defer></script>
     <script src="/admin-loans.js" defer></script>
     <script src="/admin-loan-follow-up.js" defer></script>
+    <script src="/admin-lost-books.js" defer></script>
     <script>
       const tabs = document.querySelectorAll('.administration-tabs button');
 

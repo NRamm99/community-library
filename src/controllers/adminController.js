@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { changeMemberRole, getMemberDetails, listMembers } from '../services/memberService.js';
-import { listAdminBooks, updateBook } from '../services/adminBookService.js';
+import { listAdminBooks, listLostBooks, updateBook } from '../services/adminBookService.js';
 import { getAdminLoan, listAdminLoans, listFollowUpLoans } from '../services/adminLoanService.js';
 import {
   approveDonation,
@@ -72,6 +72,11 @@ export async function showLoan(req, res) {
 
 export async function listBooks(_req, res) {
   const books = await listAdminBooks();
+  res.set('Cache-Control', 'no-store').status(200).json(books);
+}
+
+export async function listLost(_req, res) {
+  const books = await listLostBooks();
   res.set('Cache-Control', 'no-store').status(200).json(books);
 }
 

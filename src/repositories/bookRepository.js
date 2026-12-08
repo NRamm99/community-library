@@ -105,6 +105,10 @@ export async function markMissingBookLost(id, { session } = {}) {
   return result.modifiedCount === 1;
 }
 
+export async function findLost() {
+  return withShelf(Book.find({ status: 'lost' }));
+}
+
 export async function findAll() {
   return withShelf(Book.find());
 }

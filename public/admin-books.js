@@ -7,11 +7,13 @@
   const booksTab = document.querySelector('#books-tab');
   const donationsTab = document.querySelector('#donations-tab');
   const loansTab = document.querySelector('#loans-tab');
+  const lostTab = document.querySelector('#lost-tab');
   const members = document.querySelector('.members');
   const memberDetails = document.querySelector('#member-details');
   const panel = document.querySelector('#admin-books');
   const donations = document.querySelector('#admin-donations');
   const loans = document.querySelector('#admin-loans');
+  const lost = document.querySelector('#admin-lost');
   const table = document.querySelector('#books-table');
   const loadingMessage = document.querySelector('#books-loading');
   const loadError = document.querySelector('#books-error');
@@ -114,6 +116,7 @@
     panel.hidden = tab !== booksTab;
     donations.hidden = tab !== donationsTab;
     loans.hidden = tab !== loansTab;
+    lost.hidden = tab !== lostTab;
     if (tab === booksTab && !loaded && !loading) loadBooks();
   }
 
