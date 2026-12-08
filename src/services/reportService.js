@@ -61,7 +61,30 @@ export async function createBookReport(input, { session } = {}) {
   return create({ ...fields, bookId: book._id }, { session });
 }
 
-// BRU-16: only "lost" is handled so far. The other loan report types follow in BRU-17 to BRU-19.
+function publicLoanReport(report) {
+  return {
+    id: report._id.toString(),
+    loanId: report.loanId.toString(),
+    bookId: report.bookId.toString(),
+    type: report.type,
+    createdAt: report.createdAt,
+  };
+}
+
+// BRU-17: the loan and the book stay as they are, so a single write is enough.
+async function reportLoanDamaged(input) {
+  return publicLoanReport(await createLoanReport(input));
+}
+
+// BRU-16 and BRU-17 are handled. BRU-18 and BRU-19 add the other loan report types.
+export async function reportLoanProblem(input) {
+  const handlers = { lost_by_borrower: reportLoanLost, damaged_by_borrower: reportLoanDamaged };
+  const handler = Object.hasOwn(handlers, input?.type) ? handlers[input.type] : null;
+  if (!handler) throw new ValidationError('Invalid report type');
+  return handler(input);
+}
+
+// BRU-16: closes the loan and marks the book lost.
 // ASSUMPTION: no notification is created. An admin finds the lost book on the lost-books page.
 export async function reportLoanLost({ loanId, userId, type, note }) {
   validateId(loanId, 'loan');
@@ -79,13 +102,7 @@ export async function reportLoanLost({ loanId, userId, type, note }) {
     return saved;
   });
 
-  return {
-    id: report._id.toString(),
-    loanId: report.loanId.toString(),
-    bookId: report.bookId.toString(),
-    type: report.type,
-    createdAt: report.createdAt,
-  };
+  return publicLoanReport(report);
 }
 
 export async function reportMissingBook({ bookId, userId, type, role }) {
