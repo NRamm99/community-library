@@ -178,7 +178,7 @@ describe('reporting a borrowed book damaged by the borrower', () => {
     ['a note over 2000 characters', { type: 'damaged_by_borrower', note: 'a'.repeat(2001) }],
     ['a note that is not text', { type: 'damaged_by_borrower', note: { $ne: null } }],
     ['an object type', { type: { $ne: null } }],
-    ['a type that is not handled yet', { type: 'worn_out' }],
+    ['a type that is not handled yet', { type: 'not_on_shelf' }],
   ])('returns 400 for %s and changes nothing', async (_label, body) => {
     const { agent } = await signIn();
     const { loan } = await borrow(agent);
