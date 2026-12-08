@@ -4,10 +4,11 @@ import { ConflictError, NotFoundError, ValidationError } from '../errors/index.j
 import {
   findById as findBook,
   markFound,
+  markLost,
   markMissing,
   markMissingBookLost,
 } from '../repositories/bookRepository.js';
-import { findByIdForBorrower } from '../repositories/loanRepository.js';
+import { closeActiveLoan, findByIdForBorrower } from '../repositories/loanRepository.js';
 import {
   closeOpenBookReport,
   create,
@@ -58,6 +59,33 @@ export async function createBookReport(input, { session } = {}) {
   const book = await findBook(bookId, { session });
   if (!book) throw new NotFoundError('Book not found');
   return create({ ...fields, bookId: book._id }, { session });
+}
+
+// BRU-16: only "lost" is handled so far. The other loan report types follow in BRU-17 to BRU-19.
+// ASSUMPTION: no notification is created. An admin finds the lost book on the lost-books page.
+export async function reportLoanLost({ loanId, userId, type, note }) {
+  validateId(loanId, 'loan');
+  if (type !== 'lost_by_borrower') throw new ValidationError('Invalid report type');
+
+  const report = await withReportTransaction(async (session) => {
+    const options = { session };
+    const saved = await createLoanReport({ loanId, userId, type, note }, options);
+    const closed = await closeActiveLoan(
+      { loanId: saved.loanId, borrowerId: userId, returnedAt: new Date() },
+      options,
+    );
+    if (!closed) throw new ConflictError('Loan is no longer active');
+    if (!(await markLost(saved.bookId, options))) throw new ConflictError('Book is not on loan');
+    return saved;
+  });
+
+  return {
+    id: report._id.toString(),
+    loanId: report.loanId.toString(),
+    bookId: report.bookId.toString(),
+    type: report.type,
+    createdAt: report.createdAt,
+  };
 }
 
 export async function reportMissingBook({ bookId, userId, type, role }) {

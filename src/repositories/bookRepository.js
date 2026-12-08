@@ -70,6 +70,10 @@ export function markNeedsReshelving(id, options) {
   return updateLoanedBookStatus(id, 'needs_reshelving', options);
 }
 
+export function markLost(id, options) {
+  return updateLoanedBookStatus(id, 'lost', options);
+}
+
 export async function markFound(id, { session } = {}) {
   const result = await Book.updateOne(
     { _id: id, status: 'reported_missing' },

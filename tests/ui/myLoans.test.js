@@ -52,6 +52,7 @@ async function openMyLoansPage(fetchApi = api()) {
     this.dispatchEvent(new page.window.Event('close'));
   };
   page.window.fetch = fetchApi;
+  page.window.confirm = vi.fn(() => true);
   page.window.eval(text);
 
   expect(fetchApi).toHaveBeenCalledWith('/api/me/loans');
@@ -337,5 +338,84 @@ describe('loan problem dialog', () => {
     expect(reopened.getByText(maanen.title)).toBeTruthy();
     expect(reopened.getAllByRole('radio').every((radio) => !radio.checked)).toBe(true);
     expect(reopened.getByRole('textbox', { name: 'Note (valgfri)' }).value).toBe('');
+  });
+});
+
+describe('reporting a loan as lost', () => {
+  async function sendLost(screen) {
+    const dialog = await openReportDialog(screen);
+    fireEvent.click(dialog.getByRole('radio', { name: 'Mistet' }));
+    fireEvent.click(dialog.getByRole('button', { name: 'Send melding' }));
+    return dialog;
+  }
+
+  it('asks for confirmation before sending Mistet', async () => {
+    const fetchApi = reportApi();
+    const screen = await openMyLoansPage(fetchApi);
+
+    const dialog = await sendLost(screen);
+
+    await shownText(dialog, 'Din melding er gemt');
+    expect(page.window.confirm).toHaveBeenCalledTimes(1);
+    expect(page.window.confirm.mock.calls[0][0]).toMatch(/mistet/i);
+  });
+
+  it('sends nothing and keeps the form when the member cancels the confirmation', async () => {
+    const fetchApi = reportApi();
+    const screen = await openMyLoansPage(fetchApi);
+    page.window.confirm.mockReturnValue(false);
+
+    const dialog = await sendLost(screen);
+
+    expect(submittedReports(fetchApi)).toHaveLength(0);
+    expect(dialog.getByRole('radio', { name: 'Mistet' }).checked).toBe(true);
+    expect(dialog.getByRole('button', { name: 'Send melding' }).disabled).toBe(false);
+  });
+
+  it.each([
+    ['Ødelagt', 'damaged_by_borrower'],
+    ['I stykker ved udlån', 'damaged_at_loan'],
+    ['Slidt', 'worn_out'],
+  ])('does not ask for confirmation before sending %s', async (label) => {
+    const screen = await openMyLoansPage(reportApi());
+    const dialog = await openReportDialog(screen);
+
+    fireEvent.click(dialog.getByRole('radio', { name: label }));
+    fireEvent.click(dialog.getByRole('button', { name: 'Send melding' }));
+
+    await shownText(dialog, 'Din melding er gemt');
+    expect(page.window.confirm).not.toHaveBeenCalled();
+  });
+
+  it('removes the lost loan from the list and the count after the report is saved', async () => {
+    const screen = await openMyLoansPage(reportApi());
+    await screen.findByText('Maja Lund · 2 aktive lån');
+
+    const dialog = await sendLost(screen);
+
+    await shownText(dialog, 'Din melding er gemt');
+    expect(screen.queryByRole('link', { name: natten.title })).toBeNull();
+    expect(screen.getByRole('link', { name: maanen.title })).toBeTruthy();
+    expect(screen.getByText('Maja Lund · 1 aktivt lån')).toBeTruthy();
+  });
+
+  it('keeps the loan in the list when a damage report is saved', async () => {
+    const screen = await openMyLoansPage(reportApi());
+    const dialog = await openReportDialog(screen);
+
+    fireEvent.click(dialog.getByRole('radio', { name: 'Slidt' }));
+    fireEvent.click(dialog.getByRole('button', { name: 'Send melding' }));
+
+    await shownText(dialog, 'Din melding er gemt');
+    expect(screen.getByRole('link', { name: natten.title })).toBeTruthy();
+  });
+
+  it('keeps the loan in the list when the lost report fails', async () => {
+    const screen = await openMyLoansPage(reportApi(() => new Response(null, { status: 409 })));
+
+    const dialog = await sendLost(screen);
+
+    await shownText(dialog, 'Kunne ikke gemme din melding. Prøv igen.');
+    expect(screen.getByRole('link', { name: natten.title })).toBeTruthy();
   });
 });
