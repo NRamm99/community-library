@@ -71,14 +71,18 @@ function publicLoanReport(report) {
   };
 }
 
-// BRU-17: the loan and the book stay as they are, so a single write is enough.
-async function reportLoanDamaged(input) {
+// BRU-17 and BRU-18: the loan and the book stay as they are, so a single write is enough.
+async function saveLoanReport(input) {
   return publicLoanReport(await createLoanReport(input));
 }
 
-// BRU-16 and BRU-17 are handled. BRU-18 and BRU-19 add the other loan report types.
+// BRU-16 to BRU-18 are handled. BRU-19 adds the last loan report type.
 export async function reportLoanProblem(input) {
-  const handlers = { lost_by_borrower: reportLoanLost, damaged_by_borrower: reportLoanDamaged };
+  const handlers = {
+    lost_by_borrower: reportLoanLost,
+    damaged_by_borrower: saveLoanReport,
+    damaged_at_loan: saveLoanReport,
+  };
   const handler = Object.hasOwn(handlers, input?.type) ? handlers[input.type] : null;
   if (!handler) throw new ValidationError('Invalid report type');
   return handler(input);
