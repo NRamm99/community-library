@@ -74,6 +74,19 @@ export function markLost(id, options) {
   return updateLoanedBookStatus(id, 'lost', options);
 }
 
+export async function markReshelved(id, { session } = {}) {
+  const result = await Book.updateOne(
+    { _id: id, status: 'needs_reshelving' },
+    { $set: { status: 'available' } },
+    { session },
+  );
+  return result.modifiedCount === 1;
+}
+
+export function withBookTransaction(work) {
+  return Book.db.transaction(work);
+}
+
 export async function markFound(id, { session } = {}) {
   const result = await Book.updateOne(
     { _id: id, status: 'reported_missing' },
